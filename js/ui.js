@@ -213,6 +213,15 @@ export function vistaAbrirChrome({ enlace = '', copiado = '' } = {}) {
 </section>`;
 }
 
+// En la página propia ya se está en el navegador: decir cómo permitir el micrófono y volver a intentarlo.
+export function vistaPermitirMic(error = '') {
+  const falta = error === 'NotFoundError';
+  return `<section class="vista v-chrome"><div class="barra-sup"><button class="redondo" data-accion="castillo" aria-label="volver">✕</button><h1 class="titulo">Necesito el micrófono 🎤</h1><span></span></div>
+  ${falta ? '<p class="suave">Este aparato no tiene micrófono, o no lo encuentro.</p>' : `<ol class="pasos-chrome"><li>Toca el ícono a la izquierda de la dirección, arriba.</li><li>Entra a <b>Permisos</b> y toca <b>Micrófono</b>.</li><li>Escoge <b>Permitir</b> y vuelve aquí.</li></ol>`}
+  <button class="btn btn-rosa btn-xl" data-accion="mic-otra-vez">🎤 Intentar otra vez</button>
+</section>`;
+}
+
 // Sincronizar: barra de sonido, notas pedidas en su teclado y la nota que se oyó. Sin esto no hay clases.
 export const AYUDAS_SINC = {
   nada: 'No oigo tu teclado. Sube el volumen del piano, pon el celular cerca y apaga la tele o la música.',

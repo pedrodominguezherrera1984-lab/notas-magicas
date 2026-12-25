@@ -230,6 +230,9 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .barra-sup .oida{font-size:max(14px,calc(var(--u)*2.2))}
 .ayuda-sinc{margin:0;max-width:640px;background:#fff6d6;border-radius:calc(var(--u)*2);padding:max(8px,calc(var(--u)*1.2)) max(12px,calc(var(--u)*2));font-weight:800;color:#6b4e00}
 
+.sinc-cuerpo p{margin:0}
+@media (orientation:landscape) and (max-height:430px){.v-sinc .sinc-cuerpo{gap:4px}.chip-sinc{padding-block:3px}}
+
 /* abrir en Chrome */
 .v-chrome{align-items:center;text-align:center;gap:calc(var(--u)*1.6);overflow:auto}
 .v-chrome .barra-sup{width:100%}

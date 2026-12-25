@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Prueba de vista</title><style>body{margin:0;background:#888;font:14px sans-serif}iframe{border:0;display:block;margin:4px}</style>
+<div><button id="v860">860x340</button><button id="v780">780x320</button><button id="v412">412x560</button><button id="mic">mic simulado</button> <button data-f="261.63">Do</button><button data-f="329.63">Mi</button><button data-f="392">Sol</button><button data-f="293.66">Re</button> <button id="reg">estado</button> <span id="o"></span></div>
+<iframe id="f" width="860" height="340" src="./"></iframe><script>
+const $=i=>document.getElementById(i),f=$('f');for(const [i,w,h] of [['v860',860,340],['v780',780,320],['v412',412,560]])$(i).onclick=()=>{f.width=w;f.height=h};
+let c,d;$('mic').onclick=()=>{c=new AudioContext();d=c.createMediaStreamDestination();const n=c.createOscillator(),g=c.createGain();g.gain.value=0.0005;n.connect(g).connect(d);n.start();f.contentWindow.navigator.mediaDevices.getUserMedia=async()=>d.stream.clone();$('o').textContent='listo'};
+document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const t=c.currentTime,g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.4);g.connect(d);[1,.5,.25,.12].forEach((a,k)=>{const o=c.createOscillator(),h=c.createGain();o.frequency.value=b.dataset.f*(k+1);h.gain.value=a;o.connect(h).connect(g);o.start(t);o.stop(t+1.5)})});
+$('reg').onclick=()=>{const a=f.contentWindow.notasMagicas;$('o').textContent=a.estado.vista+' '+a.estado.mic+' | '+a.registro.lista.slice(-8).map(e=>JSON.stringify(e).replace(/"t":\d+,/,'')).join(' ')};
+</script></html>

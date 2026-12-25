@@ -181,7 +181,7 @@ export function crearApp(env) {
     controlarMic();
     let html = '';
     if (S.vista === 'princesa') html = ui.vistaPrincesa({ grupo: S.grupo });
-    else if (S.vista === 'abrir-chrome') html = ui.vistaAbrirChrome({ enlace, copiado: S.copiado });
+    else if (S.vista === 'abrir-chrome') html = env.paginaPropia ? ui.vistaPermitirMic(S.ultimoErrorMic) : ui.vistaAbrirChrome({ enlace, copiado: S.copiado });
     else if (S.vista === 'sincronizar') html = ui.vistaSincronizar(datosSinc());
     else if (S.vista === 'castillo') {
       html = ui.vistaCastillo({
@@ -731,6 +731,7 @@ export function crearApp(env) {
     repasar() { conSinc(() => iniciarSesion('repaso')); },
     grupo(d) { S.grupo = d.g === 'nino' ? 'nino' : 'nina'; render(); },
     'otro-grupo'() { S.grupo = null; render(); },
+    'mic-otra-vez'() { irSincronizar(S.sinc.destino); return empezarSinc(); },
     'copiar-enlace'() { return copiarEnlace(); },
     sincronizar() { irSincronizar(null, true); },
     'empezar-sinc'() { return empezarSinc(); },
@@ -938,7 +939,7 @@ if (typeof document !== 'undefined' && document.getElementById('app')) {
   const info = { ua: nav.userAgent || '', pantalla: `${scr.width}x${scr.height}`, ventana: `${window.innerWidth}x${window.innerHeight}`, enMarco, navegacion };
   const enAppClaude = /\bClaude\//i.test(nav.userAgent || '') || /Claude-?App/i.test(nav.userAgent || '');
   const app = crearApp({
-    raiz, storage, reducido, sesion, info, enAppClaude, enlace: enMarco ? ENLACE_PRUEBA : location.href.split('#')[0], portapapeles: nav.clipboard || null,
+    raiz, storage, reducido, sesion, info, enAppClaude, paginaPropia: !enMarco && !enAppClaude, enlace: enMarco ? ENLACE_PRUEBA : location.href.split('#')[0], portapapeles: nav.clipboard || null,
     wakeLock: nav.wakeLock || null, permisos: nav.permissions || null, ahoraAbs: () => Date.now(),
     ahora: () => performance.now(),
     cuadro: (f) => requestAnimationFrame(f),
