@@ -470,10 +470,8 @@ export function crearApp(env) {
       const L = s.leccion, i = L.notaIndice, notas = L.paso.notas;
       const res = L.tocar(p);
       if (res.ok) {
-        sonido.ding();
-        sonido.acorde(acordePara(notas, i), 0.9); // U5: el acorde suena solo después de un acierto
-        mudo(MUDO_TRAS_SONIDO_MS);
-        if (res.pasoTerminado) terminarPaso();
+        // Entre nota y nota la app se queda callada: así oye dos teclas iguales seguidas y no se oye a sí misma.
+        if (res.pasoTerminado) { sonido.ding(); sonido.acorde(acordePara(notas, i), 0.9); mudo(MUDO_TRAS_SONIDO_MS); terminarPaso(); }
         else { render(); marcarTecla(p, 'bien'); esperarMic(); }
       } else {
         marcarTecla(p, 'tiembla'); // error contado por Leccion; sin sonido feo
@@ -606,7 +604,8 @@ export function crearApp(env) {
       const n = R.notas[s.sigAcorde];
       const ac = n.acorde || s.ultimoAcorde || acordePara(R.notas, s.sigAcorde);
       s.ultimoAcorde = ac;
-      sonido.acorde(ac, ((n.dur || 1) * R.pulsoMs * 0.95) / 1000);
+      // Oyendo por el micrófono no hay acordes: con el acorde al 20 % de la tecla ya se pierden notas (medido con el Casio).
+      if (S.mic !== 'escuchando') sonido.acorde(ac, ((n.dur || 1) * R.pulsoMs * 0.95) / 1000);
       s.sigAcorde++;
     }
     refrescarRitmo();

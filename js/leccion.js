@@ -21,9 +21,9 @@ export const PASOS_ESTRELLITA = [
   { id: 'estrellita-7', tipo: 'trocito', titulo: 'Primera parte', notas: copia(TROZO1) },
   { id: 'estrellita-8', tipo: 'trocito', titulo: 'Fa y luego Mi', notas: copia(EST.notas.slice(7, 11)) },
   { id: 'estrellita-9', tipo: 'trocito', titulo: 'Segunda parte', notas: copia(TROZO2) },
-  { id: 'estrellita-10', tipo: 'final', titulo: 'Con música: primera parte', notas: copia(TROZO1) },
-  { id: 'estrellita-11', tipo: 'final', titulo: 'Con música: segunda parte', notas: copia(TROZO2) },
-  { id: 'estrellita-12', tipo: 'final', titulo: '¡Toda con música!', notas: copia(EST.notas) },
+  { id: 'estrellita-10', tipo: 'final', titulo: 'Al ritmo: primera parte', notas: copia(TROZO1) },
+  { id: 'estrellita-11', tipo: 'final', titulo: 'Al ritmo: segunda parte', notas: copia(TROZO2) },
+  { id: 'estrellita-12', tipo: 'final', titulo: '¡Toda al ritmo!', notas: copia(EST.notas) },
 ];
 
 // Clase de nota (0-11): 'C5' cuenta igual que 'C4'.
@@ -76,13 +76,15 @@ export class Leccion {
     const ok = pAMidi(p) !== null && pAMidi(p) === pAMidi(esperada.p); // tecla exacta, con su octava
     let pasoTerminado = false;
     if (ok) {
-      this.notaIndice++;
+      this.notaIndice++; this._fallosNota = 0;
       if (this.notaIndice >= this.paso.notas.length) {
         this.completados[this.pasoIndice] = true;
         pasoTerminado = true;
       }
     } else {
-      this.errores[this.pasoIndice]++;
+      // el primer tropiezo en una nota no quita estrellas: solo se le muestra cuál es
+      this._fallosNota = (this._fallosNota || 0) + 1;
+      if (this._fallosNota > 1) this.errores[this.pasoIndice]++;
     }
     this._avisar();
     return { ok, avanzo: ok, pasoTerminado, leccionTerminada: this.terminada };
@@ -98,14 +100,14 @@ export class Leccion {
   siguientePaso() {
     if (this.pasoIndice >= this.pasos.length - 1) return false;
     this.pasoIndice++;
-    this.notaIndice = 0;
+    this.notaIndice = 0; this._fallosNota = 0;
     this._avisar();
     return true;
   }
 
   // Repite el paso actual desde el principio (los errores vuelven a 0).
   repetirPaso() {
-    this.notaIndice = 0;
+    this.notaIndice = 0; this._fallosNota = 0;
     this.errores[this.pasoIndice] = 0;
     this.completados[this.pasoIndice] = false;
     this._avisar();
