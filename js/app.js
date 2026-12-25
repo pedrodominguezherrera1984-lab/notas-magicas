@@ -18,6 +18,7 @@ export const SIN_NOTA_MS = 15000;          // sin oír ninguna nota en 15 s: ayu
 export const CLAVE_VOLVER = 'nm:volver'; // en sessionStorage: dónde estaba la app al pedir el micrófono (claude.ai recarga)
 const TEMPO_LENTO = 60;
 const MUDO_TRAS_SONIDO_MS = 450; // el micrófono ignora lo que suena la propia app
+const DEMORA_OIDO_MS = 270; // el oído avisa unos 270 ms después del golpe (medido con el sonido real)
 const MUDO_TRAS_TECLA_MS = 700;
 
 function leerJSON(storage, clave, base) {
@@ -117,7 +118,7 @@ export function crearApp(env) {
   const oido = crearOido({
     onNota: (ev) => alOir(ev),
     onNivel: (rms) => alNivel(rms),
-    octavaLibre: true,
+    onDuda: (ev) => alDuda(ev),
   });
 
   // ---------- utilidades DOM ----------
@@ -129,7 +130,10 @@ export function crearApp(env) {
     el.classList.remove(clase);
     el.classList.add(clase);
     programar(() => el.classList.remove(clase), ms);
+    // la tecla que se oyó queda en gris (como en el video) hasta la próxima
+    if (clase === 'tiembla') { if (teclaGris && teclaGris !== el && teclaGris.classList) teclaGris.classList.remove('oida'); el.classList.add('oida'); teclaGris = el; }
   }
+  let teclaGris = null;
   // Total del castillo: las ★ de "Repasar dedos" no suman (es repaso del paso 1, ya contado en la lección).
   const SIN_TOTAL = new Set(['repaso-dedos']);
   const totalEstrellas = () => Object.entries(S.progreso.estrellas).reduce((a, [k, b]) => a + (SIN_TOTAL.has(k) ? 0 : Number(b) || 0), 0);
@@ -303,7 +307,11 @@ export function crearApp(env) {
       espera: esperada || undefined, paso: donde(),
     });
     if (S.vista === 'sincronizar') return oirSinc(p);
-    if (S.vista === 'leccion') { S.ultimaOida = p; const o = $('#oida-lec'); if (o) o.innerHTML = 'Oí: ' + ui.nombreNotaColor(p); }
+    if (S.vista === 'leccion') {
+      S.ultimaOida = p;
+      const o = $('#oida-lec');
+      if (o) o.innerHTML = esperada && otraOctava(p, esperada) ? textoOctava(p, esperada) : 'Oí: ' + ui.nombreNotaColor(p);
+    }
     if (S.vista === 'papa') {
       S.papa.oida = ui.nombreNota(p) + ' (' + p + ')';
       const el = $('#oida');
@@ -311,6 +319,19 @@ export function crearApp(env) {
       return;
     }
     entrada(p);
+  }
+  // Misma nota en otra octava: se dice claro cuál buscar.
+  function otraOctava(p, meta) { const a = pAMidi(p), b = pAMidi(meta); return a != null && b != null && a !== b && (a - b) % 12 === 0; }
+  function textoOctava(p, meta) { return `Oí un ${ui.nombreNotaColor(p)}, pero más ${pAMidi(p) > pAMidi(meta) ? 'agudo' : 'grave'}. Busca el que brilla.`; }
+  // El oído no está seguro de qué tecla sonó: no cuenta como acierto ni error; pide repetir.
+  function alDuda() {
+    if (ahora() < S.micMudoHasta) return;
+    anotar('nota-duda', { paso: donde() });
+    const txt = 'No la oí bien, tócala otra vez';
+    if (S.vista === 'sincronizar' && S.mic === 'escuchando' && S.sinc.hechos < S.sinc.objetivos.length) {
+      S.sinc.ultimaNota = ahora(); S.sinc.oida = ''; S.sinc.ayuda = 'duda'; render(); esperarMic(); return;
+    }
+    if (S.vista === 'leccion') { const o = $('#oida-lec'); if (o) o.innerHTML = txt; }
   }
   function alNivel(rms) {
     const v = Math.max(0, Math.min(1, (Math.log10(Math.max(rms, 1e-5)) + 4) / 3.3));
@@ -366,17 +387,18 @@ export function crearApp(env) {
     const esCancion = s.tipo === 'cancion';
     const titulo = esCancion ? `${s.cancion.emoji || '🎵'} ${s.cancion.nombre}` : s.tipo === 'repaso' ? '🔁 Repasar dedos' : `⭐ Estrellita · ${paso.titulo}`;
     let progreso;
-    if (total > 1) progreso = { n: L.pasoIndice + (L.completados[L.pasoIndice] ? 1 : 0), total, txt: `paso ${L.pasoIndice + 1}/${total}` };
+    if (total > 1) progreso = { n: L.pasoIndice + (L.completados[L.pasoIndice] ? 1 : 0), total, txt: `${L.pasoIndice + 1}/${total}` };
     else progreso = { n: L.notaIndice, total: paso.notas.length, txt: `${Math.min(L.notaIndice + 1, paso.notas.length)}/${paso.notas.length}` };
 
     let notas = paso.notas, idx = 0, estados, dedo = null, teclaOn = null, consigna = '', luz = null, cuenta = '';
-    const nombre = (p) => `<b style="color:${ui.colorNota(p)}">${ui.nombreNota(p)}</b>`;
+    const nombre = (p) => `<b class="nn" style="--c:${ui.colorNota(p)}">${ui.nombreNota(p)}</b>`;
+    const enTeclado = ' <small>en tu teclado</small>';
     if (s.fase === 'intro') {
+      // mini clase: las notas del paso, la primera señalada; tecla con zoom y manito
       const p = paso.notaNueva;
-      notas = [{ p, dur: 1, dedo: paso.notas[0].dedo }];
-      estados = ['act'];
+      estados = notas.map((_, i) => (i === 0 ? 'act' : ''));
       dedo = paso.notas[0].dedo; teclaOn = p;
-      consigna = `Esta es la nota ${nombre(p)}${p === 'C4' ? ' 👑' : ''}`;
+      consigna = `Esta es la nota ${nombre(p)}`;
     } else if (s.fase === 'ritmo' || s.fase === 'listo') {
       const R = s.ritmo, t = ahora();
       let actual = 0;
@@ -387,16 +409,21 @@ export function crearApp(env) {
       idx = actual;
       estados = notas.map((_, i) => (R && R.aciertos.has(i) ? 'hecho' : R && R.perdidas.has(i) ? 'perdida' : i === actual ? 'act' : ''));
       dedo = notas[actual]?.dedo; teclaOn = notas[actual]?.p;
-      consigna = s.fase === 'listo' ? '¡Con música, en tu teclado!' : `¡Al ritmo, en tu teclado! ${R && R.aciertos.size ? '⭐ ' + R.aciertos.size : ''}`;
+      consigna = `Toca cuando pase la luz${enTeclado}`;
       s.idxRitmo = actual;
     } else {
       const esp = L.notaEsperada;
       idx = esp ? esp.indice : notas.length - 1;
       estados = notas.map((_, i) => (i < L.notaIndice ? 'hecho' : esp && i === esp.indice ? 'act' : ''));
       dedo = esp?.dedo; teclaOn = esp?.p;
-      if (paso.tipo === 'calentar') consigna = 'En tu teclado: deditos 1 2 3 4 5';
-      else if (paso.tipo === 'nota') consigna = `Toca ${nombre(paso.notaNueva)} 3 veces en tu teclado ${'●'.repeat(L.notaIndice)}${'○'.repeat(Math.max(0, paso.notas.length - L.notaIndice))}`;
-      else consigna = esp ? `Toca ${nombre(esp.p)} en tu teclado` : '¡Muy bien!';
+      // como el video: «Toca la nota Do» → «Toca Do y luego Sol» → «Toca las siguientes notas»
+      const distintas = [...new Set(notas.map((n) => ui.nombreNota(n.p)))];
+      const orden = [...new Map(notas.map((n) => [ui.nombreNota(n.p), n.p])).values()];
+      if (!esp) consigna = '¡Muy bien!';
+      else if (paso.tipo === 'calentar') consigna = `Deditos 1 2 3 4 5${enTeclado}`;
+      else if (distintas.length === 1) consigna = `Toca la nota ${nombre(esp.p)}${enTeclado}`;
+      else if (distintas.length === 2) consigna = `Toca ${nombre(orden[0])} y luego ${nombre(orden[1])}${enTeclado}`;
+      else consigna = `Toca las siguientes notas${enTeclado}`;
     }
     const pg = ui.pagina(notas.length, idx, ui.PENTA.maxNotas);
     const vis = notas.slice(pg.desde, pg.hasta).map((n, i) => ({ ...n, st: estados[pg.desde + i] }));
@@ -413,7 +440,9 @@ export function crearApp(env) {
     return {
       avisoTipo: S.avisoTipo, oida: S.ultimaOida || '',
       titulo, progreso, musica: sonido.musica, mic: S.mic, fase: s.fase, consigna, notasPenta: vis,
-      penta: { barras, luz }, dedo, textoMano: 'Ahora:', teclaOn, capa,
+      penta: { barras, luz }, dedo, textoMano: 'Ahora:', teclaOn, capa, avatar: S.progreso.avatar ?? 0,
+      // teclado real (61 teclas); en la mini clase, zoom alrededor de la nota y manito sobre la tecla
+      teclado: s.fase === 'intro' ? { ...ui.rangoZoom(teclaOn), mano: dedo, oida: '' } : { oida: S.ultimaOida || '' },
       fin: { estrellas: L.estrellasPaso(L.pasoIndice) }, intro: { p: paso.notaNueva }, ritmo: { tempo: s.tempo, cuenta },
       animar: !reducido,
     };
@@ -450,7 +479,7 @@ export function crearApp(env) {
         marcarTecla(p, 'tiembla'); // error contado por Leccion; sin sonido feo
       }
     } else if (s.fase === 'ritmo' && s.ritmo) {
-      const r = s.ritmo.tocar(p, ahora());
+      const r = s.ritmo.tocar(p, ahora() - (pruebaToques ? 0 : DEMORA_OIDO_MS)); // el golpe fue antes del aviso
       if (r.ok) { refrescarRitmo(true); marcarTecla(p, 'bien'); } else marcarTecla(p, 'tiembla');
       esperarMic();
     }
@@ -551,7 +580,7 @@ export function crearApp(env) {
       const d = datosLeccion();
       pinta('#zona-penta', ui.pent(d.notasPenta, { barras: d.penta.barras, luz: d.penta.luz, animar: d.animar }));
       pinta('#zona-mano', ui.panelMano(d.dedo, d.textoMano));
-      pinta('#zona-teclado', ui.teclado(d.teclaOn, d.dedo));
+      pinta('#zona-teclado', ui.teclado(d.teclaOn, d.dedo, d.teclado));
       pinta('#zona-consigna', d.consigna);
       const c = $('#cuenta');
       if (c) c.textContent = d.ritmo.cuenta;
@@ -646,7 +675,7 @@ export function crearApp(env) {
   function datosSinc() {
     const z = S.sinc;
     return {
-      objetivos: z.objetivos, hechos: z.hechos, oida: z.oida, ayuda: z.ayuda, mic: S.mic,
+      objetivos: z.objetivos, hechos: z.hechos, oida: z.oida, ayuda: z.ayuda, mic: S.mic, oidaMidi: pAMidi(z.oida), metaMidi: pAMidi(z.objetivos[z.hechos]),
       listo: z.objetivos.length > 0 && z.hechos >= z.objetivos.length, rapida: z.objetivos.length === 1,
       aviso: S.aviso === 'mic' ? S.avisoTipo : null,
     };
@@ -697,7 +726,7 @@ export function crearApp(env) {
     z.ultimaNota = ahora();
     z.oida = p;
     const meta = z.objetivos[z.hechos];
-    if (letra(p) === letra(meta)) {
+    if (pAMidi(p) === pAMidi(meta)) { // tecla exacta, con su octava
       z.hechos++; z.fallos = 0; z.ayuda = '';
       sonido.ding(); mudo(MUDO_TRAS_SONIDO_MS);
       if (z.hechos >= z.objetivos.length) {
@@ -707,7 +736,7 @@ export function crearApp(env) {
       }
     } else {
       z.fallos++;
-      z.ayuda = 'otra';
+      z.ayuda = otraOctava(p, meta) ? 'octava' : 'otra';
       anotar('sinc-otra', { oida: p, espera: meta });
     }
     render();

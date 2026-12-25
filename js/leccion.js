@@ -7,13 +7,23 @@ const copia = (arr) => arr.map((x) => ({ ...x }));
 const DEDO = { C4: 1, D4: 2, E4: 3, F4: 4, G4: 5, A4: 5 };
 const nota = (p) => ({ p, dur: 1, dedo: DEDO[p] });
 
+// 12 pasos, como la clase del video: una nota, luego dos, luego mezclas, y al final con música y barra de luz.
+// Las notas nuevas (tipo 'nota') empiezan con la mini clase; los 'final' van al ritmo.
+// El paso 1 sigue siendo el calentamiento de deditos (lo usa también "Repasar dedos").
+const TROZO1 = EST.notas.slice(0, 7), TROZO2 = EST.notas.slice(7);
 export const PASOS_ESTRELLITA = [
-  { id: 'estrellita-1', tipo: 'calentar', titulo: 'Calentar tocando', notas: ['C4', 'D4', 'E4', 'F4', 'G4'].map(nota) },
-  { id: 'estrellita-2', tipo: 'nota', titulo: 'Nota nueva: Sol', notaNueva: 'G4', notas: ['G4', 'G4', 'G4'].map(nota) },
-  { id: 'estrellita-3', tipo: 'trocito', titulo: 'Trocito 1', notas: copia(EST.notas.slice(0, 4)) },
-  { id: 'estrellita-4', tipo: 'nota', titulo: 'Nota nueva: La', notaNueva: 'A4', notas: ['A4', 'A4', 'A4'].map(nota) },
-  { id: 'estrellita-5', tipo: 'trocito', titulo: 'Trocito 2', notas: copia(EST.notas.slice(4)) },
-  { id: 'estrellita-6', tipo: 'final', titulo: '¡Toda junta!', notas: copia(EST.notas) },
+  { id: 'estrellita-1', tipo: 'calentar', titulo: 'Deditos 1 2 3 4 5', notas: ['C4', 'D4', 'E4', 'F4', 'G4'].map(nota) },
+  { id: 'estrellita-2', tipo: 'nota', titulo: 'La nota Do', notaNueva: 'C4', notas: ['C4', 'C4', 'C4'].map(nota) },
+  { id: 'estrellita-3', tipo: 'nota', titulo: 'La nota Sol', notaNueva: 'G4', notas: ['G4', 'G4', 'G4'].map(nota) },
+  { id: 'estrellita-4', tipo: 'trocito', titulo: 'Do y luego Sol', notas: copia(EST.notas.slice(0, 4)) },
+  { id: 'estrellita-5', tipo: 'nota', titulo: 'La nota La', notaNueva: 'A4', notas: ['A4', 'A4', 'A4'].map(nota) },
+  { id: 'estrellita-6', tipo: 'trocito', titulo: 'La y luego Sol', notas: copia(EST.notas.slice(4, 7)) },
+  { id: 'estrellita-7', tipo: 'trocito', titulo: 'Primera parte', notas: copia(TROZO1) },
+  { id: 'estrellita-8', tipo: 'trocito', titulo: 'Fa y luego Mi', notas: copia(EST.notas.slice(7, 11)) },
+  { id: 'estrellita-9', tipo: 'trocito', titulo: 'Segunda parte', notas: copia(TROZO2) },
+  { id: 'estrellita-10', tipo: 'final', titulo: 'Con música: primera parte', notas: copia(TROZO1) },
+  { id: 'estrellita-11', tipo: 'final', titulo: 'Con música: segunda parte', notas: copia(TROZO2) },
+  { id: 'estrellita-12', tipo: 'final', titulo: '¡Toda con música!', notas: copia(EST.notas) },
 ];
 
 // Clase de nota (0-11): 'C5' cuenta igual que 'C4'.
@@ -63,7 +73,7 @@ export class Leccion {
     if (!esperada) {
       return { ok: false, avanzo: false, pasoTerminado: !!this.completados[this.pasoIndice], leccionTerminada: this.terminada };
     }
-    const ok = clase(p) !== null && clase(p) === clase(esperada.p);
+    const ok = pAMidi(p) !== null && pAMidi(p) === pAMidi(esperada.p); // tecla exacta, con su octava
     let pasoTerminado = false;
     if (ok) {
       this.notaIndice++;
@@ -166,11 +176,11 @@ export class ModoRitmo {
 
   tocar(p, tMs) {
     if (this.t0 == null) return { ok: false, indice: null };
-    const c = clase(p);
+    const c = pAMidi(p); // tecla exacta
     let mejor = null;
     let mejorDist = Infinity;
     for (let i = 0; i < this.inicios.length; i++) {
-      if (this._resuelta(i) || clase(this.notas[i].p) !== c) continue;
+      if (this._resuelta(i) || pAMidi(this.notas[i].p) !== c) continue;
       const d = Math.abs(tMs - this.inicios[i]);
       if (d <= this.ventanaMs && d < mejorDist) { mejor = i; mejorDist = d; }
     }

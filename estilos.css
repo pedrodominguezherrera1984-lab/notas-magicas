@@ -85,71 +85,99 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
   .castillo-botones{grid-template-columns:1fr;grid-template-rows:2fr 1fr 1fr}.g-aprender{grid-row:auto}
 }
 
-/* 3 · lección */
+/* 3 · lección (disposición del video: consigna arriba, franja blanca del pentagrama a todo el ancho sobre fondo
+   de color, teclado real de lado a lado abajo). Colores propios: lila-magenta, turquesa para lo acertado. */
+.v-leccion{gap:calc(var(--u)*.8);background:linear-gradient(170deg,#7d4fe6 0%,#9a5ce8 55%,#c062d6 100%);color:#fff}
+.v-leccion .redondo{background:rgba(255,255,255,.16);color:#fff;box-shadow:inset 0 0 0 3px rgba(255,255,255,.55)}
+.v-leccion .pill{background:rgba(255,255,255,.92);color:var(--tinta);box-shadow:none}
+.v-leccion .mic-escuchando{background:#e8fff0}
 .titulo-l{font-weight:900;font-size:max(15px,calc(var(--u)*2.8));flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.prog{display:flex;align-items:center;gap:calc(var(--u)*1);background:#fff;border-radius:999px;padding:calc(var(--u)*.5) calc(var(--u)*.6);box-shadow:0 calc(var(--u)*.4) 0 #e3d8f6;width:max(110px,calc(var(--u)*20));position:relative;min-height:max(28px,calc(var(--u)*4))}
-.prog i{display:block;height:max(8px,calc(var(--u)*1.6));border-radius:999px;background:linear-gradient(90deg,var(--rosa),var(--lila));min-width:6px}
-.prog span{margin-left:auto;font-weight:800;font-size:max(12px,calc(var(--u)*1.8));padding-right:calc(var(--u)*.8);white-space:nowrap}
+.prog{display:flex;align-items:center;background:#4a2a8a;border-radius:999px;padding:3px;width:max(110px,calc(var(--u)*20));position:relative;min-height:max(28px,calc(var(--u)*4));overflow:hidden}
+.prog i{display:block;align-self:stretch;border-radius:999px;background:#f4efe1;min-width:max(18px,calc(var(--u)*2.6))}
+.prog span{position:absolute;right:calc(var(--u)*1.4);font-weight:800;font-size:max(12px,calc(var(--u)*1.9));white-space:nowrap;color:#fff}
 /* la consigna vive en la barra: en pantallas altas baja a su propia fila; en bajas (<=500 px) ocupa el lugar del título */
-.v-leccion{gap:calc(var(--u)*.8)}
-.consigna{text-align:center;font-weight:900;font-size:max(16px,calc(var(--u)*3));min-height:1.2em;order:10;flex:1 0 100%;line-height:1.1}
+.consigna{text-align:left;font-weight:900;font-size:max(16px,calc(var(--u)*3));min-height:1.2em;order:10;flex:1 0 100%;line-height:1.1}
+.consigna small{font-size:.62em;font-weight:800;opacity:.8;white-space:nowrap}
+.consigna .nn{color:#fff;border-bottom:max(3px,calc(var(--u)*.5)) solid var(--c,#fff)}
 @media (orientation:landscape) and (max-height:500px){
   .v-leccion .titulo-l{display:none}
   .v-leccion .consigna{order:0;flex:1 1 0;min-width:0;font-size:max(15px,calc(var(--u)*2.6));min-height:0}
 }
-.zona-media{flex:1;min-height:0;display:flex;gap:calc(var(--u)*1.4);position:relative}
-.banda-penta{flex:1;min-width:0;overflow:hidden;background:#fff;border-radius:calc(var(--u)*2);box-shadow:0 calc(var(--u)*.4) 0 #eadff8;padding:calc(var(--u)*.6) calc(var(--u)*1)}
+.v-leccion .oida{background:#fff;color:var(--tinta);border-radius:999px;padding:2px 10px;font-size:max(13px,calc(var(--u)*2))}
+/* franja media: la banda va de borde a borde (margen negativo = relleno de .vista); a la derecha, la columna de la manito */
+.zona-media{flex:1;min-height:0;display:flex;gap:calc(var(--u)*1.4);position:relative;margin:0 calc(-1*max(8px,calc(var(--u)*2.4)))}
+.banda-penta{flex:1;min-width:0;overflow:hidden;padding:calc(var(--u)*.4) calc(max(104px,calc(var(--u)*16)) + max(8px,calc(var(--u)*2.4))) calc(var(--u)*.4) 0}
 .banda-penta svg{width:100%;height:100%;display:block;overflow:visible}
-.panel-mano{flex:none;width:max(84px,calc(var(--u)*14));background:#fff6fb;border:max(2px,calc(var(--u)*.35)) solid #ffc2da;border-radius:calc(var(--u)*2);
-  text-align:center;padding:calc(var(--u)*.6);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
-.panel-mano .m{width:100%;flex:1;min-height:0;max-height:calc(var(--u)*14)}
+.lado{position:absolute;right:max(8px,calc(var(--u)*2.4));top:calc(var(--u)*.4);bottom:calc(var(--u)*.4);width:max(104px,calc(var(--u)*16));display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:calc(var(--u)*1);pointer-events:none}
+.lado>*{pointer-events:auto}
+.panel-mano{background:rgba(59,29,94,.55);border-radius:calc(var(--u)*2);text-align:center;padding:calc(var(--u)*.5);display:flex;flex-direction:column;align-items:center;min-height:0}
+.panel-mano .m{width:100%;height:max(44px,calc(var(--u)*8))}
 .panel-mano .m svg{width:100%;height:100%}
-.panel-mano div+div{font-weight:900;font-size:max(12px,calc(var(--u)*1.9));line-height:1.2;margin-top:calc(var(--u)*.4)}
-.panel-mano span{color:#ff3d8b}
-.globo-tip{flex:none;width:max(250px,calc(var(--u)*34));overflow:auto;background:#fff6fb;border:max(2px,calc(var(--u)*.35)) solid #ffc2da;border-radius:calc(var(--u)*2.4);
-  padding:calc(var(--u)*1.2) calc(var(--u)*1.6);font-size:max(13px,calc(var(--u)*1.9));font-weight:700;line-height:1.3;display:flex;flex-direction:column;justify-content:safe center;gap:2px}
-.globo-tip small{color:var(--suave);font-weight:600}
-.globo-tip .fila{margin-top:calc(var(--u)*1)}
-.cuenta{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:max(60px,calc(var(--u)*14));color:var(--rosa);pointer-events:none;text-shadow:0 4px 0 #fff}
+.panel-mano div+div{font-weight:900;font-size:max(12px,calc(var(--u)*1.8));line-height:1.15;margin-top:2px}
+.panel-mano span{color:#7ff7ee}
+.panel-mano:not(:has(svg)){display:none}
+.botones-intro{display:flex;flex-direction:column;gap:calc(var(--u)*1)}
+.botones-intro .btn{padding-inline:8px;white-space:nowrap}
+.cuenta{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;font-size:max(60px,calc(var(--u)*14));color:#fff;pointer-events:none;text-shadow:0 4px 0 #5a2ea8}
 .cuenta:empty{display:none}
-@media (orientation:portrait){.zona-media{flex-direction:column}.panel-mano{width:100%;flex-direction:row;height:90px}.panel-mano .m{max-width:90px}.globo-tip{width:100%}}
+/* mini clase: subtítulos cortos que pasan solos encima del teclado, con la carita del personaje */
+.subtitulos{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(6px,calc(var(--u)*1.2)) + 4px);z-index:6;display:flex;align-items:center;gap:8px;
+  width:min(78%,560px);background:rgba(25,16,38,.82);color:#fff;border-radius:14px;padding:6px 12px 6px 6px;pointer-events:none}
+.subtitulos .cara{flex:none;width:max(38px,calc(var(--u)*6));height:max(38px,calc(var(--u)*6));border-radius:50%;background:#fff;overflow:hidden}
+.subtitulos .cara svg{width:100%;height:100%}
+.subs{position:relative;flex:1;min-height:2.6em;font-weight:800;font-size:max(14px,calc(var(--u)*2.1));line-height:1.25}
+.sub{position:absolute;inset:0;display:flex;align-items:center;opacity:0;animation:sub 3s ease-in-out both;animation-delay:calc(var(--i)*3s)}
+.sub.ultima{animation:subFin .4s ease-out both;animation-delay:calc(var(--i)*3s);font-size:1.2em;color:#7ff7ee}
+@keyframes sub{0%{opacity:0;transform:translateY(6px)}10%,88%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes subFin{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sub{opacity:0}.sub.ultima{opacity:1}}
+@media (orientation:portrait){.lado{position:static;width:auto;flex-direction:row}.zona-media{flex-direction:column}.banda-penta{padding-right:0}}
 
-/* teclado fácil */
-.teclado{position:relative;flex:none;display:flex;background:#3a2c4a;border-radius:calc(var(--u)*1.6);padding:calc(var(--u)*.5);
-  height:clamp(100px,29cqh,calc(var(--u)*20));touch-action:none}
-/* 780x360: 29cqh = 104.4 px -> teclas negras 52 px de alto (>=48) y blancas con 0.5*104.4 - 2*3.2 = 45.8 px libres bajo las negras */
-.t-bl{flex:1;margin:0 calc(var(--u)*.12);background:#fff;border-radius:0 0 calc(var(--u)*1) calc(var(--u)*1);position:relative;display:flex;flex-direction:column;
-  justify-content:flex-end;align-items:center;padding-bottom:calc(var(--u)*.9);gap:calc(var(--u)*.2);cursor:pointer;min-width:0}
-.t-bl .tira{position:absolute;left:0;right:0;bottom:0;height:max(4px,calc(var(--u)*.9));border-radius:0 0 calc(var(--u)*1) calc(var(--u)*1)}
-.t-bl .nm{font-weight:900;font-size:max(11px,calc(var(--u)*1.75));line-height:1}
-.t-bl .lt{font-weight:800;font-size:max(10px,calc(var(--u)*1.3));color:var(--suave);line-height:1}
-.t-bl .bolita{width:max(12px,calc(var(--u)*2.6));height:max(12px,calc(var(--u)*2.6));border-radius:50%;box-shadow:inset 0 -.2em 0 rgba(0,0,0,.15)}
-.t-bl .corona{position:absolute;top:56%;font-size:max(12px,calc(var(--u)*2))}
-.t-bl span{pointer-events:none}
-.t-bl.on{background:linear-gradient(180deg,#fff 20%,var(--glow,#ffd1e6))}
-.t-bl.on::before{content:"";position:absolute;inset:calc(var(--u)*-.4) calc(var(--u)*-.25);border-radius:0 0 calc(var(--u)*1.2) calc(var(--u)*1.2);
-  box-shadow:0 0 calc(var(--u)*2) calc(var(--u)*1) var(--glow2,rgba(255,111,168,.6));pointer-events:none;animation:respira 1.2s ease-in-out infinite}
-.t-ng{position:absolute;top:calc(var(--u)*.5);height:max(48px,50%);width:4.2%;background:#231a2e;border-radius:0 0 calc(var(--u)*.7) calc(var(--u)*.7);transform:translateX(-50%);cursor:pointer;z-index:2}
-/* zona de toque de las negras >= 44 px de ancho: el dibujo sigue de 4.2 % (≈31.5 px a 780x360: 4.2 % de 750 px de teclado);
-   el ::after transparente mide max(44px,100%) y se sale (44-31.5)/2 ≈ 6.3 px a cada lado, solo en la franja alta de las negras.
-   Dos negras vecinas están a 1/14 del teclado (≈53.5 px) → sus zonas no se tocan y la blanca conserva su franja de abajo (≈45.8 px). */
-.t-ng::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:max(44px,100%);transform:translateX(-50%);border-radius:inherit}
-.t-ng.on{background:#6b4fa8;box-shadow:0 0 calc(var(--u)*2) calc(var(--u)*.8) rgba(255,111,168,.7)}
-/* número de dedo sobre la tecla iluminada (como en la maqueta) */
-.dedo-n{position:absolute;left:50%;transform:translateX(-50%);top:calc(-1*max(26px,calc(var(--u)*4.2)) - 4px);width:max(26px,calc(var(--u)*4.2));height:max(26px,calc(var(--u)*4.2));
-  border-radius:50%;background:#fff;color:#231a2e;font-weight:900;font-size:max(15px,calc(var(--u)*2.6));display:grid;place-items:center;box-shadow:0 max(2px,calc(var(--u)*.5)) 0 #d6c9f0;z-index:3;pointer-events:none}
-.t-bl.bien{background:linear-gradient(180deg,#fff 10%,#c8f7d6)}
+/* teclado real: 61 teclas de lado a lado, pegado abajo como en el video. Solo guía: tocarlo no cuenta. */
+.teclado{position:relative;flex:none;height:clamp(72px,22cqh,calc(var(--u)*16));overflow:hidden;touch-action:none;background:#17111f;
+  margin:0 calc(-1*max(8px,calc(var(--u)*2.4))) calc(-1*max(6px,calc(var(--u)*1.2)));border-top:max(3px,calc(var(--u)*.5)) solid #2a1f38}
+.teclado.zoom{height:clamp(104px,36cqh,calc(var(--u)*26))}
+/* si una blanca quedaría más angosta que 15 px (celular vertical), el teclado se hace más ancho y se centra en la tecla pedida */
+.teclas{position:absolute;top:0;bottom:0;--w:max(100%,calc(var(--nb,36)*15px));width:var(--w);left:clamp(calc(100% - var(--w)),calc(50% - var(--w)*var(--foco,.5)),0px)}
+.t-bl{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,#fff 70%,#ece8f2);border-left:1px solid #b8b0c6;border-radius:0 0 max(3px,calc(var(--u)*.5)) max(3px,calc(var(--u)*.5));
+  box-shadow:inset 0 calc(-1*max(3px,calc(var(--u)*.6))) 0 #d9d3e3;cursor:pointer}
+.t-bl:first-child{border-left:0}
+.t-ng{position:absolute;top:0;height:62%;transform:translateX(-50%);background:linear-gradient(180deg,#2b2531,#0d0a10 85%,#3a3341);
+  border-radius:0 0 max(2px,calc(var(--u)*.4)) max(2px,calc(var(--u)*.4));box-shadow:0 2px 3px rgba(0,0,0,.45);cursor:pointer;z-index:2}
+.t-bl span,.t-ng span{pointer-events:none}
+.lt-c{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-weight:900;font-size:max(10px,calc(var(--u)*1.6));color:#3a2752;line-height:1}
+/* la que la app oyó: gris; la pedida: turquesa (la pedida gana si es la misma) */
+.t-bl.oida,.t-bl.tiembla{background:linear-gradient(180deg,#d5d1dc,#a9a3b4)}
+.t-ng.oida,.t-ng.tiembla{background:#8d8698}
+.t-bl.on{background:linear-gradient(180deg,#7ff7ee,#14c4b8);box-shadow:inset 0 calc(-1*max(3px,calc(var(--u)*.6))) 0 #0e9d93,0 0 calc(var(--u)*1.6) #7ff7ee;z-index:1}
+.t-ng.on{background:linear-gradient(180deg,#3fe3d6,#0e9d93);box-shadow:0 0 calc(var(--u)*1.6) #7ff7ee}
+.t-bl.bien{background:linear-gradient(180deg,#fff 10%,#b8f5ec)}
+.t-bl .tira{position:absolute;left:25%;right:25%;bottom:4%;height:max(3px,calc(var(--u)*.6));border-radius:2px;opacity:.85}
+/* número de dedo dentro de la tecla pedida */
+.dedo-n{position:absolute;left:50%;transform:translateX(-50%);bottom:30%;width:max(16px,min(90%,calc(var(--u)*3.6)));aspect-ratio:1;border-radius:50%;background:#3b1d5e;color:#fff;
+  font-weight:900;font-size:max(11px,calc(var(--u)*1.9));display:grid;place-items:center;z-index:3}
+.t-ng .dedo-n{bottom:8%}
+/* manito de la mini clase: la punta del dedo cae sobre la tecla */
+.mano-guia{position:absolute;top:42%;aspect-ratio:100/110;transform:translateY(var(--ty,-20%));pointer-events:none;z-index:4;opacity:.93;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.mano-guia svg{width:100%;height:100%;display:block}
 .tiembla{animation:tiembla .14s ease-in-out 3}
-@keyframes tiembla{0%,100%{translate:0 0}25%{translate:-4px 0}75%{translate:4px 0}}
+@keyframes tiembla{0%,100%{translate:0 0}25%{translate:-2px 0}75%{translate:2px 0}}
 @keyframes respira{0%,100%{opacity:.7}50%{opacity:1}}
+#luz{filter:drop-shadow(0 0 6px #7ff7ee)}
 
 /* capas (tarjetas encima) */
 .capa{position:absolute;inset:0;background:rgba(58,39,82,.32);display:grid;place-items:center;z-index:10;padding:12px}
-.tarjeta-capa{background:#fff;border-radius:max(18px,calc(var(--u)*3));padding:max(14px,calc(var(--u)*2.4)) max(18px,calc(var(--u)*3.4));text-align:center;
+.tarjeta-capa{background:#fff;color:var(--tinta);border-radius:max(18px,calc(var(--u)*3));padding:max(14px,calc(var(--u)*2.4)) max(18px,calc(var(--u)*3.4));text-align:center;
   max-width:min(92%,640px);box-shadow:0 calc(var(--u)*1) 0 #e3d8f6;animation:entra .25s ease-out}
 .tarjeta-capa p{margin:.4em 0 .8em}
 .tarjeta-capa .ico{font-size:max(40px,calc(var(--u)*7));line-height:1}
-.capa-listo,.capa-fin{background:rgba(58,39,82,.18)}
+.capa-listo{background:rgba(30,15,50,.25)}
+.capa-fin{background:transparent;place-items:start end;padding:calc(max(48px,calc(var(--u)*6)) + 12px) max(8px,calc(var(--u)*2.4)) 0 0;pointer-events:none}
+.capa-fin .tarjeta-capa{pointer-events:auto;padding:max(10px,calc(var(--u)*1.6)) max(14px,calc(var(--u)*2.4));color:var(--tinta)}
+.capa-fin .tarjeta-capa p{margin:.2em 0 .5em}
+.capa-fin .estrella.grandes{font-size:max(28px,calc(var(--u)*5))}
+.chulo{width:max(52px,calc(var(--u)*8));height:max(52px,calc(var(--u)*8));margin:0 auto 4px;border-radius:50%;background:#22c55e;color:#fff;font-weight:900;
+  font-size:max(32px,calc(var(--u)*5));display:grid;place-items:center;box-shadow:0 0 0 max(4px,calc(var(--u)*.6)) #fff,0 4px 10px rgba(0,0,0,.25);animation:entra .3s ease-out}
 @keyframes entra{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
 
 /* premio */

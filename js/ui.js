@@ -1,6 +1,6 @@
 // Notas Mágicas · piezas visuales y pantallas (funciones puras: datos -> HTML).
 // Sin APIs del navegador: se prueban en Node.
-import { COLORES, NOMBRES, letra } from './notas.js';
+import { COLORES, NOMBRES, letra, pAMidi, midiAP } from './notas.js';
 
 export const NOMBRE_DEDO = { 1: 'pulgar', 2: 'índice', 3: 'medio', 4: 'anular', 5: 'meñique' };
 const LETRAS = 'CDEFGAB';
@@ -41,8 +41,8 @@ export function princesa(i) {
 
 // ---------- manito abierta (mano derecha, pulgar a la izquierda; dedo que toca en rosado) ----------
 const DEDOS = [[33, 72, 14, 50], [39, 50, 37, 16], [51, 48, 51, 8], [63, 50, 66, 15], [74, 58, 81, 31]];
-export function manoG(dedo, izq = false) {
-  const piel = '#f7d9c4', borde = '#c99a7d', luz = '#ff3d8b';
+export function manoG(dedo, izq = false, luz = '#ff3d8b') {
+  const piel = '#f7d9c4', borde = '#c99a7d';
   let g = `<g ${izq ? 'transform="translate(100 0) scale(-1 1)"' : ''}>`;
   DEDOS.forEach(([x1, y1, x2, y2], i) => {
     if (i + 1 === dedo) g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${luz}" stroke-opacity=".35" stroke-width="22" stroke-linecap="round"/>`;
@@ -95,45 +95,54 @@ function puntaGlobo(p) {
 const CLAVE_SOL = (cx) => `<g transform="translate(${cx} 8)"><path d="M58 205 C66 214 50 222 44 212 C40 204 50 198 55 204 M54 210 L46 40 C45 22 66 20 62 44 C58 68 22 92 24 128 C26 160 74 162 76 136 C78 112 46 108 42 130 C40 146 58 152 64 140" fill="none" stroke="#3a2752" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="47" cy="208" r="7" fill="#3a2752"/></g>`;
 
 // notas: [{p, dur, st:'hecho'|'act'|'perdida'|'', dedo}]  o: {color, nombre, animar, luz, barras:[índices]}
+// Como el video: franja blanca con las 5 líneas a todo el ancho, notas negras que se ponen turquesa al acertar,
+// globo con la manito y el dedo resaltado sobre la nota que toca, y el número de dedo cuando cambia.
+// El código de colores de la profe queda como ayuda discreta: el nombre de la nota que toca, debajo, en su color.
 export function pent(notas, o = {}) {
   const { W, xs } = layoutPenta(notas.length, o);
-  const col = o.color !== false, nom = o.nombre !== false, animar = o.animar !== false;
+  const col = o.color === true, nom = o.nombre !== false, animar = o.animar !== false;
   const y0 = 75, yN = (p) => 175 - 12.5 * pasoPenta(p), { rx, ry, tallo } = PENTA;
+  const tinta = '#231a2e';
   let arriba = PENTA.arriba;
   notas.forEach((n) => { if (n.dedo && n.st === 'act') arriba = Math.min(arriba, puntaGlobo(n.p) - 66); });
-  // Alineado a la izquierda; las líneas siguen hasta el borde de la banda (el resto se recorta).
+  // Alineado a la izquierda; la franja y las líneas siguen hasta el borde de la banda (el resto se recorta).
   let s = `<svg viewBox="0 ${arriba} ${W} ${PENTA.abajo - arriba}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">`;
-  for (let i = 0; i < 5; i++) s += `<line x1="8" x2="${W + 2400}" y1="${y0 + 25 * i}" y2="${y0 + 25 * i}" stroke="#3a2752" stroke-width="2"/>`;
+  s += `<defs><linearGradient id="gluz"><stop offset="0" stop-color="${TURQUESA}" stop-opacity="0"/><stop offset=".55" stop-color="#7ff7ee"/><stop offset="1" stop-color="#fff"/></linearGradient></defs>`;
+  s += `<rect class="franja" x="-2400" y="${y0}" width="${W + 4800}" height="100" fill="#fff"/>`;
+  for (let i = 0; i < 5; i++) s += `<line x1="-2400" x2="${W + 2400}" y1="${y0 + 25 * i}" y2="${y0 + 25 * i}" stroke="${tinta}" stroke-width="2"/>`;
   s += CLAVE_SOL(2);
   (o.barras || []).forEach((i) => {
     if (i <= 0 || i >= notas.length) return;
     const x = (xs[i - 1] + xs[i]) / 2;
-    s += `<line x1="${x}" x2="${x}" y1="${y0}" y2="${y0 + 100}" stroke="#3a2752" stroke-width="2.5"/>`;
+    s += `<line x1="${x}" x2="${x}" y1="${y0}" y2="${y0 + 100}" stroke="#7d7590" stroke-width="2"/>`;
   });
-  if (o.luz != null) s += `<rect id="luz" x="${o.luz - 7}" y="58" width="14" height="${PENTA.abajo - 58}" rx="7" fill="#ff6fa8" opacity=".55"/>`;
+  let dedoAntes = null;
   notas.forEach(({ p, st, dedo, dur }, i) => {
     const x = xs[i], l = letra(p), y = yN(p), paso = pasoPenta(p), hex = COLORES[l] || '#999';
-    const f = col ? hex : '#231a2e';
-    const op = st === 'hecho' ? ' opacity=".6"' : st === 'perdida' ? ' opacity=".28"' : '';
+    const f = st === 'hecho' ? TURQUESA : st === 'perdida' ? '#b4abc4' : col ? hex : tinta;
     if (st === 'act') {
-      s += `<circle cx="${x}" cy="${y}" r="29" fill="${hex}" opacity=".22">${animar ? '<animate attributeName="r" values="25;35;25" dur="1.1s" repeatCount="indefinite"/>' : ''}</circle>`;
+      s += `<circle cx="${x}" cy="${y}" r="27" fill="${TURQUESA}" opacity=".2">${animar ? '<animate attributeName="r" values="23;31;23" dur="1.1s" repeatCount="indefinite"/>' : ''}</circle>`;
     }
     // líneas adicionales: Do4 (abajo) y La5/Si5 (arriba)
-    if (paso <= -2) s += `<line x1="${x - rx - 9}" x2="${x + rx + 9}" y1="200" y2="200" stroke="#3a2752" stroke-width="2.5"/>`;
-    if (paso >= 10) s += `<line x1="${x - rx - 9}" x2="${x + rx + 9}" y1="50" y2="50" stroke="#3a2752" stroke-width="2.5"/>`;
+    if (paso <= -2) s += `<line x1="${x - rx - 9}" x2="${x + rx + 9}" y1="200" y2="200" stroke="${st === 'hecho' ? TURQUESA : tinta}" stroke-width="2.5"/>`;
+    if (paso >= 10) s += `<line x1="${x - rx - 9}" x2="${x + rx + 9}" y1="50" y2="50" stroke="${st === 'hecho' ? TURQUESA : tinta}" stroke-width="2.5"/>`;
     const up = paso < 4;
-    s += `<line x1="${up ? x + rx - 2 : x - rx + 2}" x2="${up ? x + rx - 2 : x - rx + 2}" y1="${y}" y2="${up ? y - tallo : y + tallo}" stroke="#231a2e" stroke-width="3"${op}/>`;
+    s += `<line x1="${up ? x + rx - 2 : x - rx + 2}" x2="${up ? x + rx - 2 : x - rx + 2}" y1="${y}" y2="${up ? y - tallo : y + tallo}" stroke="${f}" stroke-width="3"/>`;
     const larga = (dur || 1) >= 2;
-    s += `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(-20 ${x} ${y})" fill="${larga ? '#fff' : f}" stroke="${larga ? f : '#231a2e'}" stroke-width="${larga ? 6 : 2.5}"${op}/>`;
-    if (/^[A-G]#/.test(p)) s += `<text x="${x - rx - 27}" y="${y + 10}" font-size="30" font-weight="900" fill="#231a2e">♯</text>`;
-    else if (/^[A-G]b/.test(p)) s += `<text x="${x - rx - 25}" y="${y + 8}" font-size="30" font-weight="900" fill="#231a2e">♭</text>`;
-    if (st === 'hecho') s += `<text x="${x + rx}" y="${y - rx}" font-size="24" fill="#ffc928" stroke="#e09b00" stroke-width="1">★</text>`;
-    if (nom) s += `<text x="${x}" y="${PENTA.nombreY}" text-anchor="middle" font-size="${PENTA.nombreFont}" font-weight="900" font-family="Nunito,system-ui" fill="${st === 'act' ? hex : '#7a6a92'}">${nombreNota(p)}</text>`;
+    s += `<ellipse class="cabeza${st ? ' ' + st : ''}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(-20 ${x} ${y})" fill="${larga ? '#fff' : f}" stroke="${f}" stroke-width="${larga ? 6 : 2.5}"/>`;
+    if (/^[A-G]#/.test(p)) s += `<text x="${x - rx - 27}" y="${y + 10}" font-size="30" font-weight="900" fill="${f}">♯</text>`;
+    else if (/^[A-G]b/.test(p)) s += `<text x="${x - rx - 25}" y="${y + 8}" font-size="30" font-weight="900" fill="${f}">♭</text>`;
+    // número de dedo arriba cuando cambia de dedo (la nota que toca ya lo lleva en el globo)
+    if (dedo && dedo !== dedoAntes && st !== 'act' && !o.sinDedos) s += `<text class="num-dedo" x="${x}" y="64" text-anchor="middle" font-size="24" font-weight="900" font-family="Nunito,system-ui" fill="${st === 'hecho' ? '#b9fff8' : '#fff'}">${dedo}</text>`;
+    if (dedo) dedoAntes = dedo;
+    if (nom && (st === 'act' || o.nombre === 'todas')) s += `<text class="nombre-nota" x="${x}" y="${PENTA.nombreY}" text-anchor="middle" font-size="${PENTA.nombreFont}" font-weight="900" font-family="Nunito,system-ui" fill="#fff" stroke="${hex}" stroke-width="7" paint-order="stroke">${nombreNota(p)}</text>`;
     if (dedo && st === 'act') {
       const punta = puntaGlobo(p);
-      s += `<g class="globo" transform="translate(${x - 31} ${punta - 64})"><rect width="62" height="57" rx="13" fill="#4b2f8f"/><path d="M24 56 L31 64 L38 56Z" fill="#4b2f8f"/><g transform="translate(4.5 -1) scale(${PENTA.globoEsc})">${manoG(dedo)}</g></g>`;
+      s += `<g class="globo" transform="translate(${x - 31} ${punta - 64})"><rect width="62" height="57" rx="13" fill="#3b1d5e"/><path d="M24 56 L31 64 L38 56Z" fill="#3b1d5e"/><g transform="translate(4.5 -1) scale(${PENTA.globoEsc})">${manoG(dedo, false, TURQUESA)}</g></g>`;
     }
   });
+  // barra de luz (modo al ritmo): avanza por los compases; las notas se ponen turquesa al tocarlas a tiempo
+  if (o.luz != null) s += `<rect id="luz" x="${o.luz - 7}" y="60" width="14" height="${PENTA.abajo - 70}" rx="7" fill="url(#gluz)"/>`;
   return s + '</svg>';
 }
 
@@ -145,24 +154,63 @@ export function pagina(n, idx, max = 10) {
   return { desde: k * tam, hasta: Math.min(n, (k + 1) * tam), k, paginas };
 }
 
-// ---------- teclado fácil: Do4..Si5, color + nombre + letra, corona en el Do central ----------
-const NEGRAS = [[1, 'C#'], [2, 'D#'], [4, 'F#'], [5, 'G#'], [6, 'A#']];
-export function teclado(on, dedo = null) {
-  const onL = on ? on.replace('Db', 'C#').replace('Eb', 'D#').replace('Gb', 'F#').replace('Ab', 'G#').replace('Bb', 'A#') : null;
-  let h = '';
-  for (let o = 0; o < 2; o++) {
-    for (const n of LETRAS) {
-      const id = n + (4 + o), es = id === onL, hex = COLORES[n];
-      h += `<div class="t-bl${es ? ' on' : ''}" data-tecla="${id}" role="button" aria-label="${NOMBRES[n]}" style="--c:${hex}${es ? `;--glow:${hex}55;--glow2:${hex}aa` : ''}">${es && dedo ? `<span class="dedo-n" style="color:${hex}">${dedo}</span>` : ''}${id === 'C4' ? '<span class="corona">👑</span>' : ''}<span class="bolita" style="background:${hex};${o ? 'opacity:.75' : ''}"></span><span class="nm">${NOMBRES[n]}</span><span class="lt">${o ? `<u>${n}</u>` : n}</span><span class="tira" style="background:${hex}"></span></div>`;
-    }
+// ---------- teclado real (61 teclas, MIDI 36 = Do2 … 96 = Do7) ----------
+// Se dibuja con las proporciones de un piano de verdad: blancas delgadas, negras más cortas (62 %) y angostas (60 %).
+// Solo la letra C en el Do central. Tecla pedida en turquesa; la última que oyó la app, en gris.
+// Rango configurable (desde/hasta en MIDI). Si a lo ancho una blanca quedaría por debajo de blancaMinPx
+// (celular vertical), el teclado se hace más ancho que la pantalla y se centra en la tecla pedida (CSS).
+export const TECLADO = { desde: 36, hasta: 96, blancaMinPx: 15, anchoNegra: 0.6, altoNegra: 62 };
+export const TURQUESA = '#14c4b8';
+const ES_NEGRA = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
+// Corrimiento real de cada negra respecto a la raya entre sus dos blancas (en anchos de blanca).
+const CORRE_NEGRA = { 1: -0.1, 3: 0.1, 6: -0.12, 8: 0, 10: 0.12 };
+// Punta de cada dedo en el dibujo de la mano (viewBox 100x110): x, y.
+const PUNTA_DEDO = { 1: [14, 50], 2: [37, 16], 3: [51, 8], 4: [66, 15], 5: [81, 31] };
+const pct = (x) => `${(+x).toFixed(3)}%`;
+
+// Tramo con zoom alrededor de una nota (mini clase): Fa de la octava de abajo … Mi de la de arriba (14 blancas).
+export function rangoZoom(p) {
+  const m = pAMidi(p);
+  if (m == null) return { desde: TECLADO.desde, hasta: TECLADO.hasta };
+  const c = m - (((m % 12) + 12) % 12);
+  return { desde: Math.max(TECLADO.desde, c - 7), hasta: Math.min(TECLADO.hasta, c + 16) };
+}
+
+// on: nota pedida ('C4'); dedo: número sobre la tecla pedida; o: { desde, hasta, oida, mano }.
+export function teclado(on, dedo = null, o = {}) {
+  o = o || {};
+  const desde = Number.isFinite(o.desde) ? o.desde : TECLADO.desde;
+  const hasta = Number.isFinite(o.hasta) ? o.hasta : TECLADO.hasta;
+  const onM = on ? pAMidi(on) : null, oidaM = o.oida ? pAMidi(o.oida) : null;
+  const blancas = [];
+  for (let m = desde; m <= hasta; m++) if (!ES_NEGRA[((m % 12) + 12) % 12]) blancas.push(m);
+  const nb = Math.max(1, blancas.length), ancho = 100 / nb;
+  const idxBlanca = new Map(blancas.map((m, i) => [m, i]));
+  const centro = (m) => {
+    const pc = ((m % 12) + 12) % 12;
+    if (!ES_NEGRA[pc]) return (idxBlanca.get(m) + 0.5) * ancho;
+    return (idxBlanca.get(m + 1) + CORRE_NEGRA[pc]) * ancho;
+  };
+  const foco = onM != null && onM >= desde && onM <= hasta ? onM : (60 >= desde && 60 <= hasta ? 60 : blancas[nb >> 1]);
+  const marca = (m) => (m === onM ? ' on' : m === oidaM ? ' oida' : '');
+  const numDedo = (m) => (m === onM && dedo && !o.mano ? `<span class="dedo-n">${dedo}</span>` : ''); // con manito, el dedo va resaltado en ella
+  let h = `<div class="teclas" style="--nb:${nb};--foco:${(centro(foco) / 100).toFixed(4)}">`;
+  for (const [i, m] of blancas.entries()) {
+    const p = midiAP(m), l = letra(p);
+    h += `<div class="t-bl${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[l]}" style="left:${pct(i * ancho)};width:${pct(ancho)}">${numDedo(m)}${m === 60 ? '<span class="lt-c">C</span>' : ''}${m === onM ? `<span class="tira" style="background:${COLORES[l]}"></span>` : ''}</div>`;
   }
-  for (let o = 0; o < 2; o++) {
-    for (const [k, n] of NEGRAS) {
-      const id = n + (4 + o), es = id === onL;
-      h += `<div class="t-ng${es ? ' on' : ''}" data-tecla="${id}" role="button" aria-label="${NOMBRES[n[0]]} sostenido" style="left:calc(var(--u)*.5 + (100% - var(--u))*${k + o * 7}/14)">${es && dedo ? `<span class="dedo-n">${dedo}</span>` : ''}</div>`;
-    }
+  for (let m = desde; m <= hasta; m++) {
+    const pc = ((m % 12) + 12) % 12;
+    if (!ES_NEGRA[pc] || !idxBlanca.has(m + 1) || !idxBlanca.has(m - 1)) continue;
+    const p = midiAP(m);
+    h += `<div class="t-ng${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[p[0]]} sostenido" style="left:${pct(centro(m))};width:${pct(ancho * TECLADO.anchoNegra)}">${numDedo(m)}</div>`;
   }
-  return h;
+  // Mini clase: una manito dibujada con la punta del dedo sobre la tecla (como la mano sobre el teclado del video).
+  if (o.mano && onM != null && PUNTA_DEDO[o.mano]) {
+    const [px, py] = PUNTA_DEDO[o.mano], w = 6 * ancho;
+    h += `<div class="mano-guia" style="left:${pct(centro(onM) - (px / 100) * w)};width:${pct(w)};--ty:${(-100 * py / 110).toFixed(1)}%"><svg viewBox="0 0 100 110" aria-hidden="true">${manoG(o.mano, false, TURQUESA)}</svg></div>`;
+  }
+  return h + '</div>';
 }
 
 export const panelMano = (dedo, texto = 'Ahora:') => dedo
@@ -227,6 +275,7 @@ export const AYUDAS_SINC = {
   nada: 'No oigo tu teclado. Sube el volumen del piano, pon el celular cerca y apaga la tele o la música.',
   mal: 'Te oigo, pero no esa nota. Busca la tecla de la corona 👑: la blanca a la izquierda de las 2 negras juntas.',
   otra: '',
+  duda: 'No la oí bien. Tócala otra vez, un poquito más fuerte.',
 };
 export function vistaSincronizar(d) {
   const meta = d.objetivos[d.hechos];
@@ -237,7 +286,9 @@ export function vistaSincronizar(d) {
   } else if (d.mic !== 'escuchando') {
     cuerpo = `<p><b>Primero, déjame escuchar tu teclado.</b></p><p class="suave">Pon el celular en el atril y el piano encendido.</p><button class="btn btn-rosa btn-xl" data-accion="empezar-sinc">🎤 Encender micrófono</button>`;
   } else {
-    const ayuda = d.ayuda === 'otra' && d.oida ? `Oí ${nombreNotaColor(d.oida)}. Ahora busca ${nombreNotaColor(meta)}.` : (AYUDAS_SINC[d.ayuda] || '');
+    const ayuda = d.ayuda === 'otra' && d.oida ? `Oí ${nombreNotaColor(d.oida)}. Ahora busca ${nombreNotaColor(meta)}.`
+      : d.ayuda === 'octava' && d.oida ? `Oí un ${nombreNotaColor(d.oida)}, pero más ${d.oidaMidi > d.metaMidi ? 'agudo' : 'grave'}. Busca el que brilla.`
+      : (AYUDAS_SINC[d.ayuda] || '');
     cuerpo = `<p class="consigna-sinc">Toca ${nombreNotaColor(meta)} en tu teclado${meta === 'C4' ? ' 👑' : ''}</p>
     <div class="medidor-sinc"><i id="nivel" style="width:0%"></i></div>
     <p class="oida" id="oida-sinc">Oí: ${d.oida ? nombreNotaColor(d.oida) : '—'}</p>
@@ -245,7 +296,7 @@ export function vistaSincronizar(d) {
   }
   return `<section class="vista v-sinc"><div class="barra-sup"><button class="redondo" data-accion="castillo" aria-label="volver">✕</button><h1 class="titulo">${d.rapida ? '¿Me oyes? Una nota' : 'Escuchar tu teclado'}</h1>${micBoton(d.mic)}</div>
   <div class="sinc-cuerpo"><div class="chips-sinc">${chips}</div>${cuerpo}</div>
-  <div class="teclado" id="zona-teclado">${teclado(d.listo ? null : meta, null)}</div>
+  <div class="teclado" id="zona-teclado">${teclado(d.listo ? null : meta, null, { oida: d.oida })}</div>
   ${d.aviso ? avisoMic(d.aviso) : ''}
 </section>`;
 }
@@ -267,22 +318,31 @@ export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', avis
 </section>`;
 }
 
+// Mini clase (antes de practicar una nota nueva): subtítulos cortos que van pasando solos (CSS), la tecla y la nota
+// iluminadas y una manito sobre el teclado; al final «¡Tu turno!». Lo puede leer papá o escucharse con 🔊.
+export function subtitulosClase(p, dedo) {
+  const l = letra(p), c = CONSEJOS[l] || ['', '', ''];
+  const lineas = [c[0], c[1], c[2].replace(/^En el pentagrama/, 'En el pentagrama se dibuja así:').replace(/:,/, ':'), `Tócala con el dedo ${dedo} (${NOMBRE_DEDO[dedo] || ''}) en tu teclado`, '¡Tu turno! 🎹'];
+  return lineas.map((t, i) => `<span class="sub${i === lineas.length - 1 ? ' ultima' : ''}" style="--i:${i}">${t}</span>`).join('');
+}
+
 // d: { titulo, progreso:{n,total,txt}, musica, mic, fase, consigna, notasPenta, penta:{barras,luz}, dedo, textoMano,
-//      teclaOn, capa:'mic'|'aviso'|'fin'|null, fin:{estrellas}, intro:{p}, ritmo:{tempo, cuenta}, animar }
+//      teclaOn, teclado:{desde,hasta,oida,mano}, oida, avatar, capa:'mic'|'aviso'|'fin'|null, fin:{estrellas}, intro:{p}, ritmo:{tempo, cuenta}, animar }
 export function vistaLeccion(d) {
   const pct = Math.round((100 * d.progreso.n) / Math.max(1, d.progreso.total));
   const esRitmo = d.fase === 'listo' || d.fase === 'ritmo';
+  const intro = d.fase === 'intro' && d.intro && d.intro.p;
   let capaH = '';
   if (d.capa === 'aviso') capaH = avisoMic(d.avisoTipo);
   else if (d.capa === 'seguir') capaH = capaSeguir();
   else if (d.capa === 'mic') capaH = capa(`<div class="ico">🎤</div><p><b>Enciende el micrófono para que escuche tu teclado</b></p><div class="fila"><button class="btn btn-rosa btn-xl" data-accion="mic">🎤 Encender micrófono</button></div>`);
-  else if (d.capa === 'fin') capaH = capa(`<div class="estrella grandes">${estrellasTxt(d.fin.estrellas)}</div><p><b>¡Muy bien!</b></p><div class="fila"><button class="btn" data-accion="otra-vez-paso">🔁 Otra vez</button><button class="btn btn-rosa" data-accion="seguir">Seguir ➜</button></div>`, 'capa-fin');
-  else if (d.fase === 'listo') capaH = capa(`<div class="ico">🎶</div><p><b>¡Con música! Toca cuando pase la luz</b></p><button class="btn btn-rosa btn-xl" data-accion="empezar">▶ ¡A tocar!</button>`, 'capa-listo');
-  let lateral = `<div class="panel-mano" id="zona-mano">${panelMano(d.dedo, d.textoMano)}</div>`;
-  if (d.fase === 'intro') {
-    const l = letra(d.intro.p), c = CONSEJOS[l] || ['', '', ''];
-    lateral = `<div class="panel-mano" id="zona-mano">${panelMano(d.dedo, 'Tócala con el')}</div><div class="globo-tip">${c[0]}<br>${c[1]}<br><small>${c[2]}</small><div class="fila"><button class="btn" data-accion="escuchar-nota">🔊</button><button class="btn btn-rosa" data-accion="a-tocar">▶ ¡A tocar!</button></div></div>`;
-  }
+  else if (d.capa === 'fin') capaH = capa(`<div class="chulo" aria-label="¡bien!">✓</div><div class="estrella grandes">${estrellasTxt(d.fin.estrellas)}</div><p><b>¡Muy bien!</b></p><div class="fila"><button class="btn" data-accion="otra-vez-paso">🔁 Otra vez</button><button class="btn btn-rosa" data-accion="seguir">Seguir ➜</button></div>`, 'capa-fin');
+  else if (d.fase === 'listo') capaH = capa(`<div class="ico">🎶</div><p><b>Toca cada nota cuando pase la luz</b></p><button class="btn btn-rosa btn-xl" data-accion="empezar">▶ ¡A tocar!</button>`, 'capa-listo');
+  const lateral = intro
+    ? `<div class="botones-intro"><button class="btn" data-accion="escuchar-nota" aria-label="escuchar la nota">🔊</button><button class="btn btn-rosa" data-accion="a-tocar">▶ ¡Tu turno!</button></div>`
+    : `<div class="panel-mano" id="zona-mano">${panelMano(d.dedo, d.textoMano)}</div>`;
+  const tec = { ...(d.teclado || {}) };
+  if (tec.oida === undefined) tec.oida = d.oida || '';
   return `<section class="vista v-leccion fase-${d.fase}">
   <div class="barra-sup">
     <button class="redondo" data-accion="salir" aria-label="salir">✕</button>
@@ -296,10 +356,11 @@ export function vistaLeccion(d) {
   </div>
   <div class="zona-media">
     <div class="banda-penta" id="zona-penta">${pent(d.notasPenta, { barras: d.penta.barras, luz: d.penta.luz, animar: d.animar })}</div>
-    ${lateral}
+    <div class="lado">${lateral}</div>
     ${d.fase === 'ritmo' ? `<div class="cuenta" id="cuenta">${d.ritmo.cuenta || ''}</div>` : ''}
   </div>
-  <div class="teclado" id="zona-teclado">${teclado(d.teclaOn, d.dedo)}</div>
+  <div class="teclado${intro ? ' zoom' : ''}" id="zona-teclado">${teclado(d.teclaOn, d.dedo, tec)}</div>
+  ${intro ? `<div class="globo-tip subtitulos"><span class="cara">${personajeSVG(d.avatar ?? 0)}</span><div class="subs">${subtitulosClase(d.intro.p, d.dedo)}</div></div>` : ''}
   ${capaH}
 </section>`;
 }
