@@ -1,7 +1,7 @@
 // Notas Mágicas · service worker de la versión instalable (sin internet).
 // Solo se registra en una página propia con https (o localhost), nunca dentro de claude.ai (ver js/app.js).
 // Al cambiar archivos de la app: añadirlos aquí y subir VERSION (la prueba pruebas/instalable.test.mjs revisa la lista).
-const VERSION = 'nm-v3';
+const VERSION = 'nm-v4';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -21,7 +21,7 @@ const ARCHIVOS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 // Borra solo las cachés viejas de esta app (empiezan por "nm-").
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
   e.respondWith(caches.open(VERSION).then(async (c) => {
     const guardada = await c.match(req, { ignoreSearch: true });
-    const deRed = fetch(req).then((res) => {
+    const deRed = fetch(req, { cache: 'no-cache' }).then((res) => {
       if (res && res.ok && guardada) return c.put(req, res.clone()).then(() => res);
       return res;
     });
