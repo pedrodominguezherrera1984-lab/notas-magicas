@@ -412,9 +412,9 @@ export function crearApp(env) {
       consigna = `Toca cuando pase la luz${enTeclado}`;
       s.idxRitmo = actual;
     } else {
-      const esp = L.notaEsperada;
+      const fin = s.fase === 'fin', esp = fin ? null : L.notaEsperada;
       idx = esp ? esp.indice : notas.length - 1;
-      estados = notas.map((_, i) => (i < L.notaIndice ? 'hecho' : esp && i === esp.indice ? 'act' : ''));
+      estados = notas.map((_, i) => (fin || i < L.notaIndice ? 'hecho' : esp && i === esp.indice ? 'act' : ''));
       dedo = esp?.dedo; teclaOn = esp?.p;
       // como el video: «Toca la nota Do» → «Toca Do y luego Sol» → «Toca las siguientes notas»
       const distintas = [...new Set(notas.map((n) => ui.nombreNota(n.p)))];

@@ -94,7 +94,7 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .titulo-l{font-weight:900;font-size:max(15px,calc(var(--u)*2.8));flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .prog{display:flex;align-items:center;background:#4a2a8a;border-radius:999px;padding:3px;width:max(110px,calc(var(--u)*20));position:relative;min-height:max(28px,calc(var(--u)*4));overflow:hidden}
 .prog i{display:block;align-self:stretch;border-radius:999px;background:#f4efe1;min-width:max(18px,calc(var(--u)*2.6))}
-.prog span{position:absolute;right:calc(var(--u)*1.4);font-weight:800;font-size:max(12px,calc(var(--u)*1.9));white-space:nowrap;color:#fff}
+.prog span{position:absolute;right:calc(var(--u)*1.4);font-weight:800;font-size:max(12px,calc(var(--u)*1.9));white-space:nowrap;color:#fff;text-shadow:0 0 3px #3b1d5e,0 0 3px #3b1d5e,0 0 4px #3b1d5e}
 /* la consigna vive en la barra: en pantallas altas baja a su propia fila; en bajas (<=500 px) ocupa el lugar del título */
 .consigna{text-align:left;font-weight:900;font-size:max(16px,calc(var(--u)*3));min-height:1.2em;order:10;flex:1 0 100%;line-height:1.1}
 .consigna small{font-size:.62em;font-weight:800;opacity:.8;white-space:nowrap}
