@@ -207,7 +207,7 @@ export function teclado(on, dedo = null, o = {}) {
   }
   // Mini clase: una manito dibujada con la punta del dedo sobre la tecla (como la mano sobre el teclado del video).
   if (o.mano && onM != null && PUNTA_DEDO[o.mano]) {
-    const [px, py] = PUNTA_DEDO[o.mano], w = 6 * ancho;
+    const [px, py] = PUNTA_DEDO[o.mano], w = 2.2 * ancho;
     h += `<div class="mano-guia" style="left:${pct(centro(onM) - (px / 100) * w)};width:${pct(w)};--ty:${(-100 * py / 110).toFixed(1)}%"><svg viewBox="0 0 100 110" aria-hidden="true">${manoG(o.mano, false, TURQUESA)}</svg></div>`;
   }
   return h + '</div>';
@@ -323,7 +323,7 @@ export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', avis
 export function subtitulosClase(p, dedo) {
   const l = letra(p), c = CONSEJOS[l] || ['', '', ''];
   const lineas = [c[0], c[1], c[2].replace(/^En el pentagrama/, 'En el pentagrama se dibuja así:').replace(/:,/, ':'), `Tócala con el dedo ${dedo} (${NOMBRE_DEDO[dedo] || ''}) en tu teclado`, '¡Tu turno! 🎹'];
-  return lineas.map((t, i) => `<span class="sub${i === lineas.length - 1 ? ' ultima' : ''}" style="--i:${i}">${t}</span>`).join('');
+  return lineas.map((t, i) => `<span class="sub${i === lineas.length - 1 ? ' ultima' : ''}" style="--i:${i}"><span>${t}</span></span>`).join('');
 }
 
 // d: { titulo, progreso:{n,total,txt}, musica, mic, fase, consigna, notasPenta, penta:{barras,luz}, dedo, textoMano,

@@ -123,6 +123,7 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 /* mini clase: subtítulos cortos que pasan solos encima del teclado, con la carita del personaje */
 .subtitulos{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(6px,calc(var(--u)*1.2)) + 4px);z-index:6;display:flex;align-items:center;gap:8px;
   width:min(78%,560px);background:rgba(25,16,38,.82);color:#fff;border-radius:14px;padding:6px 12px 6px 6px;pointer-events:none}
+@media (orientation:landscape){.v-leccion .subtitulos{left:auto;right:max(8px,calc(var(--u)*2.4));transform:none;bottom:calc(clamp(104px,36cqh,calc(var(--u)*26)) + 5px)}}
 .subtitulos .cara{flex:none;width:max(38px,calc(var(--u)*6));height:max(38px,calc(var(--u)*6));border-radius:50%;background:#fff;overflow:hidden}
 .subtitulos .cara svg{width:100%;height:100%}
 .subs{position:relative;flex:1;min-height:2.6em;font-weight:800;font-size:max(14px,calc(var(--u)*2.1));line-height:1.25}
@@ -158,7 +159,7 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
   font-weight:900;font-size:max(11px,calc(var(--u)*1.9));display:grid;place-items:center;z-index:3}
 .t-ng .dedo-n{bottom:8%}
 /* manito de la mini clase: la punta del dedo cae sobre la tecla */
-.mano-guia{position:absolute;top:42%;aspect-ratio:100/110;transform:translateY(var(--ty,-20%));pointer-events:none;z-index:4;opacity:.93;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+.mano-guia{position:absolute;top:50%;aspect-ratio:100/110;transform:translateY(var(--ty,-20%));pointer-events:none;z-index:4;opacity:.93;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
 .mano-guia svg{width:100%;height:100%;display:block}
 .tiembla{animation:tiembla .14s ease-in-out 3}
 @keyframes tiembla{0%,100%{translate:0 0}25%{translate:-2px 0}75%{translate:2px 0}}
