@@ -136,8 +136,9 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .v-leccion.fase-intro{background:linear-gradient(180deg,#6a12f0,#7419f5)}
 .fase-intro .barra-sup{position:absolute;z-index:6;left:max(8px,calc(var(--u)*2.4));right:max(8px,calc(var(--u)*2.4));top:max(6px,calc(var(--u)*1.2))}
 .fase-intro .consigna{visibility:hidden}
+.fase-intro .barra-sup [data-accion="paso-anterior"],.fase-intro .barra-sup .repite{order:30}
 .fase-intro .banda-penta{position:relative;padding:0}
-.fase-intro .banda-penta svg{position:absolute;left:0;bottom:0;height:57cqh;width:100%}
+.fase-intro .banda-penta svg{position:absolute;left:0;bottom:0;height:55cqh;width:100%}
 .d-todo{height:43cqh}.d-medio{height:43cqh}.d-cerca{height:55cqh}.d-primer{height:97cqh}
 .d-medio .cuadro-teclado{--vis:24}.d-cerca .cuadro-teclado{--vis:18}.d-primer .cuadro-teclado{--vis:16.6}
 .d-primer .teclas{bottom:27%}
@@ -177,7 +178,7 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 @keyframes apareceClave{from{opacity:0}to{opacity:1}}
 .fase-intro .barra-sup .redondo,.v-leccion .mira{background:rgba(58,10,130,.5)}
 .v-leccion .mira{color:#fff;box-shadow:none;font-weight:700;padding:0 12px}
-.v-leccion .chico{min-width:0;width:44px;justify-content:center;padding:0;background:rgba(255,255,255,.16)}
+.v-leccion .chico{min-width:0;width:48px;justify-content:center;padding:0;background:rgba(255,255,255,.16)}
 .capa-chulo .chulo{margin:0}
 .capa.capa-chulo{background:transparent;pointer-events:none;place-items:start end;padding:calc(max(44px,calc(var(--u)*5)) + 10px) max(14px,calc(var(--u)*2.4)) 0 0}
 #luz{filter:drop-shadow(0 0 6px #7ff7ee)}
@@ -298,8 +299,8 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 @media (orientation:landscape) and (max-height:330px){
   .barra-sup{gap:6px}
   .v-leccion .pill .txt{display:none}
-  .v-leccion .pill,.v-leccion .redondo{min-height:44px;min-width:44px;width:auto;height:44px;padding-block:0}
-  .v-leccion .redondo{width:44px}
+  .v-leccion .pill,.v-leccion .redondo{min-height:48px;min-width:48px;width:auto;height:48px;padding-block:0}
+  .v-leccion .redondo{width:48px}
   .v-leccion .prog{width:84px}
   .capa{padding:6px}
   .tarjeta-capa{padding:8px 14px}.tarjeta-capa p{margin:.2em 0 .4em}.tarjeta-capa .ico{font-size:28px}
@@ -339,7 +340,7 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 }
 @media (orientation:portrait){
   .v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:28px;white-space:nowrap}
-  .v-leccion.solo .barra-sup{column-gap:5px}.v-leccion.solo .barra-sup .redondo{width:42px;height:42px;min-width:42px;min-height:42px}
+  .v-leccion.solo .barra-sup{column-gap:5px}.v-leccion.solo .barra-sup .redondo{width:48px;height:48px;min-width:48px;min-height:48px}
   .v-leccion.solo .barra-sup .pill{padding-inline:8px}.v-leccion.solo .barra-sup .prog{min-width:56px}
   .v-sinc .barra-sup{flex-wrap:nowrap}.v-sinc .barra-sup .titulo{font-size:17px;white-space:nowrap}
 }
@@ -372,7 +373,7 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 }
 @media (orientation:landscape) and (max-height:330px){
   .v-leccion{gap:2px}
-  .v-leccion .pill,.v-leccion .redondo{min-height:40px;min-width:40px;height:40px}.v-leccion .redondo{width:40px}
+  .v-leccion .pill,.v-leccion .redondo{min-height:48px;min-width:48px;height:48px}.v-leccion .redondo{width:48px}
   .capa.capa-chulo{padding-top:46px}.chulo{width:42px;height:42px;font-size:26px}
 }
 /* velocidad: − 0,85x + */
@@ -380,7 +381,7 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 .veloc button{width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:0;background:transparent;color:#fff;font-size:30px;font-weight:800;line-height:1;box-shadow:none}
 .veloc button:disabled{opacity:.3}
 .veloc b{min-width:3.1em;text-align:center;font-size:20px}
-@media (orientation:landscape) and (max-height:330px){.veloc button{height:42px;min-height:42px}}
+@media (orientation:landscape) and (max-height:330px){.veloc button{height:48px;min-height:48px}}
 .version{position:absolute;right:max(10px,calc(var(--u)*1.6));bottom:4px;font-size:13px;font-weight:700;color:#7a5f9c}
 /* ningún texto se corta: si no cabe en un renglón, la orden usa dos dentro de la misma barra */
 @media (orientation:landscape){

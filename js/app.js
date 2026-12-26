@@ -131,6 +131,7 @@ export function crearApp(env) {
     onNota: (ev) => alOir(ev),
     onNivel: (rms) => alNivel(rms),
     onDuda: (ev) => alDuda(ev),
+    onCorte: () => { anotar('mic-cortado', { en: donde() }); pararRitmo(); callarTodo(); S.mic = 'apagado'; if (S.sesion) { if (S.sesion.fase === 'ritmo') { S.sesion.fase = 'listo'; S.sesion.ritmo = null; } S.sesion.capa = 'mic'; } render(); },
   });
 
   // ---------- utilidades DOM ----------
@@ -432,7 +433,9 @@ export function crearApp(env) {
   const tapada = (s) => !!(s.capa || S.aviso);
   function arrancarFase() {
     const s = S.sesion;
-    if (!s || S.vista !== 'leccion' || tapada(s)) return;
+    if (!s || S.vista !== 'leccion') return;
+    if (s.fase === 'fin' && (!s.capa || s.capa === 'fin')) { if (solo()) siguientePaso(); return; } // el paso terminó con la app oculta
+    if (tapada(s)) return;
     if (!pruebaToques && S.mic !== 'escuchando') return; // empieza cuando ya puede oír
     s.turno++;
     if (s.fase === 'intro') return empezarDemo();
@@ -552,7 +555,7 @@ export function crearApp(env) {
     } else if (s.fase === 'ritmo' && s.ritmo) {
       const r = s.ritmo.tocar(p, ahora() - hace); // el golpe fue antes del aviso
       if (r.ok) { apagarSono(); refrescarRitmo(true); }
-      else if (s.ritmo.notas[(objetivo()?.i ?? s.ritmo.notas.length) - 1]?.p !== p) marcarMal(p); // la nota que acaba de pasar no es otra tecla: solo llegó tarde
+      else if (s.ritmo.notas[(objetivo()?.i ?? s.ritmo.notas.length) - 1]?.p == null || pAMidi(s.ritmo.notas[(objetivo()?.i ?? s.ritmo.notas.length) - 1].p) !== pAMidi(p)) marcarMal(p); // la nota que acaba de pasar no es otra tecla: solo llegó tarde
       esperarMic();
     }
   }
@@ -560,7 +563,7 @@ export function crearApp(env) {
   // La nota recién acertada que vuelve a oírse enseguida, cuando ya se pide otra: rebote o eco, no un error.
   function rebote(p) {
     const s = S.sesion, u = s && s.ultima;
-    return !!u && s.fase === 'tocar' && u.p === p && notaEsperadaAhora() !== p && ahora() - u.t < REPITE_MS;
+    return !!u && s.fase === 'tocar' && u.p === p && pAMidi(notaEsperadaAhora()) !== pAMidi(p) && ahora() - u.t < REPITE_MS;
   }
   function guardarPaso(i) {
     const s = S.sesion, L = s.leccion;
@@ -590,7 +593,7 @@ export function crearApp(env) {
     const paso = L.pasoIndice, sig = L.pasos[paso + 1];
     // La primera tecla del paso siguiente se enciende casi enseguida; el chulo sigue un instante encima, sin tapar nada.
     // Si lo que sigue es la explicación de una nota nueva, primero termina la celebración.
-    avanzaSolo(() => S.sesion === s && s.fase === 'fin' && L.pasoIndice === paso && S.vista === 'leccion', () => {
+    avanzaSolo(() => S.sesion === s && s.fase === 'fin' && (!s.capa || s.capa === 'fin') && L.pasoIndice === paso && S.vista === 'leccion', () => {
       if (!sig || faseInicial(sig) === 'intro') return siguientePaso();
       s.chulo = ahora() + CELEBRA_MS;
       siguientePaso(true);
@@ -859,6 +862,7 @@ export function crearApp(env) {
   const acciones = {
     princesa(d) { S.progreso.avatar = d.id ? String(d.id) : ['p1', 'p2', 'p3', 'p4'][Number(d.i) || 0] || 'p1'; S.grupo = null; guardar(); ir('castillo'); },
     mic() {
+      if (S.vista === 'castillo' && !pruebaToques) { irSincronizar(null); return empezarSinc(); }
       if (S.sesion) S.sesion.capa = null;
       if (S.mic === 'escuchando') { if (oido.reanudarAudio) oido.reanudarAudio(); S.aviso = null; render(); if (S.sesion && !S.sesion.demo && S.sesion.fase !== 'ritmo') arrancarFase(); return; }
       return pedirMic();
@@ -900,7 +904,7 @@ export function crearApp(env) {
     empezar() { empezarRitmo(); },
     seguir() { siguientePaso(); },
     pausa() { const s = S.sesion; if (!s) return; pararRitmo(); callarTodo(); sonido.silenciar(); s.capa = 'pausa'; render(); }, // al seguir, el paso empieza de nuevo
-    'otra-vez-paso'() { repetirPaso(); },
+    'otra-vez-paso'() { const s = S.sesion; if (s && s.capa === 'pausa' && s.fase === 'fin') return siguientePaso(); repetirPaso(); },
     'paso-anterior'() { repetirPaso(true); },
     'otra-vez'() {
       const s = S.sesion;
@@ -1093,6 +1097,16 @@ if (typeof document !== 'undefined' && document.getElementById('app')) {
   // Segundo plano: se apaga el micrófono y se pausa la música. Al volver: pantalla encendida y micrófono otra vez.
   document.addEventListener('visibilitychange', () => { if (document.hidden) app.pausar(); else app.reanudar(); });
   window.notasMagicas = app;
+  let atras = false;
+  const enInicio = () => ['castillo', 'princesa', 'abrir-chrome'].includes(app.estado.vista);
+  document.addEventListener('click', () => { if (!atras) { try { history.pushState({ nm: 1 }, ''); atras = true; } catch { /* sigue */ } } }, true);
+  window.addEventListener('popstate', () => {
+    if (!atras) return;
+    atras = false;
+    if (enInicio()) return history.back();
+    app.accion(app.estado.sesion ? 'salir' : 'castillo');
+    try { history.pushState({ nm: 1 }, ''); atras = true; } catch { /* sigue */ }
+  });
   // Errores de JavaScript al registro (para saber qué falló en la prueba).
   window.addEventListener('error', (ev) => app.anotar('error-js', { msg: String(ev.message || ''), donde: `${String(ev.filename || '').split('/').pop()}:${ev.lineno || 0}` }));
   window.addEventListener('unhandledrejection', (ev) => app.anotar('error-promesa', { msg: String((ev.reason && (ev.reason.name || ev.reason.message)) || ev.reason || '') }));

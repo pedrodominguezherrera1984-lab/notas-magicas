@@ -144,8 +144,8 @@ export class DetectorNotas {
 }
 
 export class Oido {
-  constructor({ onNota = () => {}, onDuda = () => {}, onNivel = () => {} } = {}) {
-    this.onNota = onNota; this.onDuda = onDuda; this.onNivel = onNivel;
+  constructor({ onNota = () => {}, onDuda = () => {}, onNivel = () => {}, onCorte = () => {} } = {}) {
+    this.onCorte = onCorte; this.onNota = onNota; this.onDuda = onDuda; this.onNivel = onNivel;
     this.escuchando = false; this._esperado = null; this._ruido = 0; this._det = null;
   }
   get calibracion() { return { ruidoRms: this._ruido, desfaseCents: 0 }; }
@@ -172,6 +172,8 @@ export class Oido {
       this.onNivel(det.ultimo.rms);
     }, 20);
     this.escuchando = true;
+    // 'ended' solo llega si lo corta el sistema; detener() no lo dispara
+    for (const t of stream.getTracks()) t.addEventListener?.('ended', () => { if (this._stream === stream) { this.detener(); this.onCorte(); } });
   }
   detener() {
     clearInterval(this._timer); this._timer = null; this._niveles = null;
