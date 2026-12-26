@@ -1,4 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><title>galeria</title><body style="margin:0;background:#222;color:#fff;font:14px system-ui"><div id="g" aria-hidden="true" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px"></div><script>
-const q=new URLSearchParams(location.search),w=+q.get('w')||740,h=+q.get('h')||240,z=+q.get('z')||.6;
-setTimeout(()=>{for(const f of (q.get('f')||'').split('~')){const d=document.createElement('div');d.style.cssText=`width:${w*z}px;height:${h*z+16}px;overflow:hidden`;d.innerHTML=`<div style="font-size:12px;height:16px">${f}</div><iframe src="app.html?${f.replace(/\./g,'&').replace(/:/g,'=')}" style="width:${w}px;height:${h}px;border:0;transform:scale(${z});transform-origin:0 0"></iframe>`;g.append(d)}},4000)
-</script>

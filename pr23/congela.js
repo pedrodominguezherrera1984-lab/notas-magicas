@@ -14,7 +14,7 @@ if(q.get('v')){if(q.get('v')==='sinc'){E.sinc.ok=false;a.accion('aprender');E.mi
 E.sinc.sesion=true;E.mic='escuchando';E.micPermitido=true;a.accion('aprender');const s=()=>E.sesion;
 if(n('e')!=null){corre(()=>s().demo&&s().demo.i===n('e'));return}
 corre(()=>s().fase!=='intro'&&s().fase!=='listo');
-if(s().fase==='tocar'){for(let i=0;i<(n('n')||0);i++)a.entrada(s().leccion.notaEsperada.p);if(n('b'))corre(()=>s().brilla);if(q.get('mal')){E.ultimaOida=q.get('mal');a.entrada(q.get('mal'));const o=document.querySelector('#oida-lec');if(o)o.textContent='Oí Fa. Busca Do'}}
+if(s().fase==='tocar'){for(let i=0;i<(n('n')||0);i++)a.entrada(s().leccion.notaEsperada.p);if(n("b"))corre(()=>s().brilla);if(q.get('mal')){E.ultimaOida=q.get('mal');a.entrada(q.get('mal'));const o=document.querySelector('#oida-lec');if(o)o.textContent='Oí Fa. Busca Do'}}
 if(s().fase==='ritmo'&&n('r')!=null){const R=s().ritmo;for(let i=0;i<R.inicios.length;i++){const t=R.inicios[i];if(t<=R.t0+n('r')*R.pulsoMs){T=t+270;a.tick();a.entrada(R.notas[i].p)}}T=R.t0+n('r')*R.pulsoMs;a.tick()}
 if(q.get('premio')){}
 };

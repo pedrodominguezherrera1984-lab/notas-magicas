@@ -25,6 +25,8 @@ const DEMORA_OIDO_MS = 270; // el oído avisa unos 270 ms después del golpe (me
 const MUDO_TRAS_TECLA_MS = 700;
 const MUDO_TRAS_VOZ_MS = 600;  // lo último que dijo o tocó la app se apaga antes de empezar a escuchar
 export const LUZ_TECLA_MS = 2500; // primero lee la nota; la tecla se ilumina si pasa este rato sin tocar
+const SONO_MS = 600;            // lo que dura en gris la tecla oída
+const AVISO_MS = 2800;
 const ENTRADA_PULSOS = 4;      // pulsos antes de la primera nota en los pasos con luz
 
 function leerJSON(storage, clave, base) {
@@ -137,10 +139,28 @@ export function crearApp(env) {
     el.classList.remove(clase);
     el.classList.add(clase);
     programar(() => el.classList.remove(clase), ms);
-    // la tecla que se oyó queda en gris (como en el video) hasta la próxima
-    if (clase === 'tiembla') { if (teclaGris && teclaGris !== el && teclaGris.classList) teclaGris.classList.remove('sono'); el.classList.add('sono'); teclaGris = el; }
   }
-  let teclaGris = null;
+  // La tecla que se oyó se ve gris un instante (como en el video) y se apaga sola, también si la pantalla se redibuja. Nunca dos a la vez.
+  let sono = null;
+  function apagarSono() {
+    const el = sono && $(`[data-tecla="${sono.p}"]`);
+    if (el && el.classList) el.classList.remove('sono');
+    sono = null;
+  }
+  function marcarSono(p) {
+    apagarSono();
+    const yo = sono = { p };
+    const el = $(`[data-tecla="${p}"]`);
+    if (el && el.classList) el.classList.add('sono');
+    programar(() => { if (sono === yo) apagarSono(); }, SONO_MS);
+  }
+  // Los avisos («Oí Mi. Busca Sol») también se van solos.
+  let aviso = 0;
+  function avisar(html) {
+    const o = $('#oida-lec'), yo = ++aviso;
+    if (o) o.innerHTML = html;
+    if (html) programar(() => { const e = $('#oida-lec'); if (yo === aviso && e) e.innerHTML = ''; }, AVISO_MS);
+  }
   // Total del castillo: las ★ de "Repasar dedos" no suman (es repaso del paso 1, ya contado en la lección).
   const SIN_TOTAL = new Set(['repaso-dedos']);
   const totalEstrellas = () => Object.entries(S.progreso.estrellas).reduce((a, [k, b]) => a + (SIN_TOTAL.has(k) ? 0 : Number(b) || 0), 0);
@@ -320,9 +340,7 @@ export function crearApp(env) {
     });
     if (S.vista === 'sincronizar') return oirSinc(p);
     if (S.vista === 'leccion') {
-      S.ultimaOida = p;
-      const o = $('#oida-lec');
-      if (o) o.innerHTML = !esperada || S.sesion?.fase === 'ritmo' || pAMidi(esperada) === ev.midi ? '' : otraOctava(p, esperada) ? textoOctava(p, esperada) : `Oí ${ui.nombreNotaColor(p)}. Busca ${ui.nombreNotaColor(esperada)}`;
+      avisar(!esperada || S.sesion?.fase === 'ritmo' || pAMidi(esperada) === ev.midi ? '' : otraOctava(p, esperada) ? textoOctava(p, esperada) : `Oí ${ui.nombreNotaColor(p)}. Busca ${ui.nombreNotaColor(esperada)}`);
     }
     if (S.vista === 'papa') {
       S.papa.oida = ui.nombreNota(p) + ' (' + p + ')';
@@ -347,7 +365,7 @@ export function crearApp(env) {
     }
     // En la clase solo pide repetir si lo que sonó se parece a la nota pedida; hablar cerca o golpear la mesa no interrumpe.
     const esp = S.vista === 'leccion' && S.sesion?.fase === 'tocar' ? pAMidi(notaEsperadaAhora()) : null;
-    if (esp != null && ev.mejor != null && Math.abs(ev.mejor - esp) <= 4) { const o = $('#oida-lec'); if (o) o.innerHTML = 'Tócala otra vez'; }
+    if (esp != null && ev.mejor != null && Math.abs(ev.mejor - esp) <= 4) avisar('Tócala otra vez');
   }
   function alNivel(rms) {
     const v = Math.max(0, Math.min(1, (Math.log10(Math.max(rms, 1e-5)) + 4) / 3.3));
@@ -441,9 +459,8 @@ export function crearApp(env) {
       if (!sigue()) return;
       if (i >= guion.length) return acabarDemo();
       const e = guion[i];
-      // la escena de un toque conserva el subtítulo anterior
-      s.demo = { i, p: paso.notaNueva, dedo: paso.notas[0].dedo, escena: { ...e, t: e.t || (s.demo ? s.demo.escena.t : '') } };
-      if (i === 0) render(); else pintarDemo();
+      s.demo = { i, p: paso.notaNueva, dedo: paso.notas[0].dedo, escena: e };
+      if (i === 0 || e.pen.chulo) render(); else pintarDemo();
       const seguir = () => programar(() => poner(i + 1), e.ms || 0);
       if (e.suena) sonido.tocarNota(e.suena);
       if (e.t) voz.decir(e.t, () => { if (sigue()) seguir(); }); else seguir();
@@ -454,7 +471,7 @@ export function crearApp(env) {
   function pintarDemo() {
     const { p, escena } = S.sesion.demo;
     pinta('#zona-penta', ui.pentDemo(p, escena.pen));
-    pinta('#zona-consigna', ui.esc(escena.t));
+    pinta('#zona-subt', ui.esc(escena.t));
     const z = $('#zona-teclado');
     if (z) z.className = 'teclado ' + escena.tec;
   }
@@ -480,8 +497,7 @@ export function crearApp(env) {
     else progreso = { n: L.notaIndice, total: paso.notas.length, txt: `${Math.min(L.notaIndice + 1, paso.notas.length)}/${paso.notas.length}` };
 
     let notas = paso.notas, idx = 0, estados, dedo = null, teclaOn = null, consigna = '', demo = null, viaje = null;
-    const nombre = (p) => `<b class="nn" style="--c:${ui.colorNota(p)}">${ui.nombreNota(p)}</b>`;
-    const enTeclado = ' <small>en tu teclado</small>';
+    const nombre = ui.nombreNota;
     if (s.fase === 'intro') {
       demo = s.demo || { p: paso.notaNueva, dedo: paso.notas[0].dedo, escena: guionDemo(paso.notaNueva, paso.notas[0].dedo)[0] };
       estados = notas.map(() => '');
@@ -508,10 +524,10 @@ export function crearApp(env) {
       const distintas = [...new Set(notas.map((n) => ui.nombreNota(n.p)))];
       const orden = [...new Map(notas.map((n) => [ui.nombreNota(n.p), n.p])).values()];
       if (!esp) consigna = '¡Muy bien!';
-      else if (!enClase(s)) consigna = `Toca ${nombre(esp.p)}${enTeclado}`;
-      else if (distintas.length === 1) consigna = `Toca la nota ${nombre(esp.p)}${enTeclado}`;
-      else if (distintas.length === 2) consigna = `Toca ${nombre(orden[0])} y luego ${nombre(orden[1])}${enTeclado}`;
-      else consigna = `Toca las siguientes notas${enTeclado}`;
+      else if (!enClase(s)) consigna = `Toca ${nombre(esp.p)}`;
+      else if (distintas.length === 1) consigna = `Toca la nota ${nombre(esp.p)}`;
+      else if (distintas.length === 2) consigna = `Toca ${nombre(orden[0])} y luego ${nombre(orden[1])}`;
+      else consigna = `Toca las siguientes notas`;
     }
     const pg = ui.pagina(notas.length, idx, ui.PENTA.maxNotas);
     const vis = (viaje ? notas : notas.slice(pg.desde, pg.hasta)).map((n, i) => ({ ...n, st: estados[(viaje ? 0 : pg.desde) + i] }));
@@ -524,12 +540,11 @@ export function crearApp(env) {
     let capa = s.capa;
     if (S.aviso === 'mic') capa = 'aviso';
     return {
-      avisoTipo: S.avisoTipo, oida: S.ultimaOida || '', solo: !pruebaToques, atras: L.pasoIndice > 0, repite: s.repite || null,
+      avisoTipo: S.avisoTipo, solo: !pruebaToques, atras: L.pasoIndice > 0, repite: s.repite || null,
       titulo, progreso, musica: sonido.musica, mic: S.mic, fase: s.fase, consigna, notasPenta: vis,
-      penta: { barras }, dedo, teclaOn, capa, demo, viaje, manos: enClase(s) ? manosDe(paso).map((i) => i - pg.desde) : null, ayuda: s.brilla,
+      penta: { barras }, dedo, teclaOn, capa, demo, viaje, manos: enClase(s) ? manosDe(paso).map((i) => i - pg.desde) : null, 
       arrancaSola: arrancaSola(s), primera: notas[0].p, entra: s.entra,
-      // el cuadro del teclado abarca Do a La en las lecciones y no se mueve entre pasos
-      teclado: { oida: S.ultimaOida || '', zona: enClase(s) ? ['C4', 'A4'] : notas.map((n) => n.p) },
+      teclado: { oida: sono ? sono.p : '' },
       fin: { estrellas: L.estrellasPaso(L.pasoIndice) }, ritmo: { tempo: s.tempo },
       animar: !reducido,
     };
@@ -551,14 +566,14 @@ export function crearApp(env) {
       if (res.ok) {
         // Entre nota y nota la app se queda callada: así oye dos teclas iguales seguidas y no se oye a sí misma.
         if (res.pasoTerminado) { sonido.ding(); sonido.acorde(acordePara(notas, i), 0.9); mudo(MUDO_TRAS_SONIDO_MS); terminarPaso(); }
-        else { s.brilla = !enClase(s); render(); marcarTecla(p, 'bien'); esperarMic(); esperarLuz(); }
+        else { s.brilla = !enClase(s); render(); marcarSono(p); esperarMic(); esperarLuz(); }
       } else {
         iluminar(); // se tropezó: ahora sí se le muestra cuál es
-        marcarTecla(p, 'tiembla'); // error contado por Leccion; sin sonido feo
+        marcarSono(p); marcarTecla(p, 'tiembla'); // error contado por Leccion; sin sonido feo
       }
     } else if (s.fase === 'ritmo' && s.ritmo) {
       const r = s.ritmo.tocar(p, ahora() - (pruebaToques ? 0 : DEMORA_OIDO_MS)); // el golpe fue antes del aviso
-      if (r.ok) { refrescarRitmo(true); marcarTecla(p, 'bien'); } else marcarTecla(p, 'tiembla');
+      if (r.ok) { refrescarRitmo(true); marcarSono(p); } else { marcarSono(p); marcarTecla(p, 'tiembla'); }
       esperarMic();
     }
   }
@@ -631,7 +646,7 @@ export function crearApp(env) {
     callarTodo(); sonido.silenciar();
     s.ritmo = null; s.brilla = !enClase(s); s.entra = true;
     s.fase = faseInicial(s.leccion.paso);
-    S.ultimaOida = '';
+    apagarSono();
     render();
     arrancarFase();
   }
@@ -769,7 +784,7 @@ export function crearApp(env) {
   function datosSinc() {
     const z = S.sinc;
     return {
-      objetivos: z.objetivos, hechos: z.hechos, oida: z.oida, ayuda: z.ayuda, mic: S.mic, oidaMidi: pAMidi(z.oida), metaMidi: pAMidi(z.objetivos[z.hechos]),
+      objetivos: z.objetivos, hechos: z.hechos, oida: z.oida, ayuda: z.ayuda, mic: S.mic, marca: sono ? sono.p : '', oidaMidi: pAMidi(z.oida), metaMidi: pAMidi(z.objetivos[z.hechos]),
       listo: z.objetivos.length > 0 && z.hechos >= z.objetivos.length, rapida: z.objetivos.length === 1,
       aviso: S.aviso === 'mic' ? S.avisoTipo : null,
     };
@@ -835,6 +850,7 @@ export function crearApp(env) {
       anotar('sinc-otra', { oida: p, espera: meta });
     }
     render();
+    marcarSono(p);
     esperarMic();
   }
   async function copiarEnlace() {
