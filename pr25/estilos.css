@@ -142,14 +142,14 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .fase-intro .do4{background:linear-gradient(180deg,#e9e6ea,#fff 22%,#fff 80%,#e6e2e8)}
 .fase-intro .teclas .nombre-tecla{opacity:0;transition:opacity .3s}
 .fase-intro .d-vecina .vecina .nombre-tecla{opacity:1;bottom:5%}
-.fase-intro .d-nombre .nueva .nombre-tecla{opacity:1;bottom:auto;top:22%;z-index:4;background:#2b1140;color:#fff;border-radius:7px;padding:.14em .42em .2em;font-size:clamp(17px,7cqh,34px)}
+.fase-intro .d-nombre .nueva .nombre-tecla{opacity:1;bottom:auto;top:7%;z-index:4;background:#2b1140;color:#fff;border-radius:7px;padding:.14em .42em .2em;font-size:clamp(17px,7cqh,34px)}
 .d-negras .t-ng.juntas{background:linear-gradient(180deg,#0f7f78,#159b91)}
 .fase-intro .d-on .t-bl.nueva{background:linear-gradient(180deg,#27dcae,#9ff3da 60%,#d9fbf0)}
 .t-bl,.t-ng{transition:filter .4s}
 .d-oscuro .t-bl:not(.nueva),.d-oscuro .t-ng{filter:brightness(.42)}
 .pone{position:absolute;top:0;bottom:0;pointer-events:none;z-index:3;overflow:visible}
 .mano{position:absolute;left:0;width:100%;height:auto;opacity:0;transform:translateY(60%);transition:transform .6s ease-out,opacity .35s;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))}
-.m-tocar{top:64%}.d-primer .m-tocar{top:52%}.d-primer .m-uno{top:36%}.d-primer .pone{bottom:20%;overflow:hidden}.m-dos{top:36%}.m-uno{top:42%}
+.m-tocar{top:64%}.d-primer .teclas{overflow:visible}.d-primer .pone{bottom:-13%;overflow:hidden}.d-primer .m-tocar{top:62%}.d-primer .m-uno{top:46%}.m-dos{top:36%}.m-uno{top:42%}
 .d-negras .m-dos,.d-senala .m-uno,.d-mano .m-tocar{opacity:1;transform:none}
 .tinte{opacity:0;transition:opacity .35s;}
 .d-tinte .toca .tinte{opacity:.93}
@@ -172,7 +172,8 @@ svg.entra .nota{animation-delay:calc(.5s + var(--i)*.45s)}
 svg.entra .clave{animation:apareceClave .6s ease-out both}
 @keyframes caeNota{from{opacity:0;translate:0 60px}to{opacity:1;translate:0 0}}
 @keyframes apareceClave{from{opacity:0}to{opacity:1}}
-.v-leccion .mira{background:transparent;color:#fff;box-shadow:none;font-weight:700;padding:0 8px;opacity:.9}
+.fase-intro .barra-sup .redondo,.v-leccion .mira{background:rgba(58,10,130,.5)}
+.v-leccion .mira{color:#fff;box-shadow:none;font-weight:700;padding:0 12px}
 .v-leccion .chico{min-width:0;width:44px;justify-content:center;padding:0;background:rgba(255,255,255,.16)}
 .capa-chulo{background:transparent;pointer-events:none;place-items:start end;padding:calc(max(44px,calc(var(--u)*5)) + 10px) max(14px,calc(var(--u)*2.4)) 0 0}
 .tiembla{animation:tiembla .14s ease-in-out 3}
@@ -349,7 +350,7 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 .ic-pausa{display:block;width:5px;height:18px;margin:auto;border:solid #fff;border-width:0 5px;box-sizing:content-box}
 .v-leccion .repite{font-size:24px;font-weight:700}.v-leccion .mic.chico{filter:grayscale(1) brightness(1.6)}
 .v-leccion .prog{min-height:22px;height:22px;background:#50258f;width:clamp(110px,24cqw,260px);padding:0}
-.v-leccion .prog i{min-width:14px}.v-leccion .prog span{font-weight:600;text-shadow:none;right:10px}
+.v-leccion .prog i{min-width:14px}.v-leccion .prog span{font-weight:600;mix-blend-mode:difference;text-shadow:none;right:10px}
 .v-leccion.solo .consigna{font-weight:700}
 @media (orientation:landscape){
   .v-leccion.solo .consigna,.v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:clamp(18px,5.6cqh,30px)}
