@@ -155,11 +155,12 @@ export function crearApp(env) {
     programar(() => { if (sono === yo) apagarSono(); }, SONO_MS);
   }
   // Los avisos («Oí Mi. Busca Sol») también se van solos.
-  let aviso = 0;
+  let aviso = 0, avisoTxt = '';
   function avisar(html) {
     const o = $('#oida-lec'), yo = ++aviso;
+    avisoTxt = html;
     if (o) o.innerHTML = html;
-    if (html) programar(() => { const e = $('#oida-lec'); if (yo === aviso && e) e.innerHTML = ''; }, AVISO_MS);
+    if (html) programar(() => { const e = $('#oida-lec'); if (yo !== aviso) return; avisoTxt = ''; if (e) e.innerHTML = ''; }, AVISO_MS);
   }
   // Total del castillo: las ★ de "Repasar dedos" no suman (es repaso del paso 1, ya contado en la lección).
   const SIN_TOTAL = new Set(['repaso-dedos']);
@@ -544,7 +545,7 @@ export function crearApp(env) {
       titulo, progreso, musica: sonido.musica, mic: S.mic, fase: s.fase, consigna, notasPenta: vis,
       penta: { barras }, dedo, teclaOn, capa, demo, viaje, manos: enClase(s) ? manosDe(paso).map((i) => i - pg.desde) : null, 
       arrancaSola: arrancaSola(s), primera: notas[0].p, entra: s.entra,
-      teclado: { oida: sono ? sono.p : '' },
+      teclado: { oida: sono ? sono.p : '' }, aviso: avisoTxt,
       fin: { estrellas: L.estrellasPaso(L.pasoIndice) }, ritmo: { tempo: s.tempo },
       animar: !reducido,
     };
@@ -646,7 +647,7 @@ export function crearApp(env) {
     callarTodo(); sonido.silenciar();
     s.ritmo = null; s.brilla = !enClase(s); s.entra = true;
     s.fase = faseInicial(s.leccion.paso);
-    apagarSono();
+    apagarSono(); avisoTxt = '';
     render();
     arrancarFase();
   }

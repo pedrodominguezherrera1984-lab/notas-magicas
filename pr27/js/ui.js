@@ -373,7 +373,7 @@ export function vistaLeccion(d) {
     ${esRitmo && !d.solo ? `<button class="pill" data-accion="tempo" aria-label="velocidad">${d.ritmo.tempo <= 60 ? '🐢 lento' : '🐇 rápido'}</button>` : ''}
     ${d.solo ? '' : `<button class="pill${d.musica ? ' on' : ' off'}" data-accion="musica" aria-label="música">🎶 <span class="txt">${d.musica ? 'música' : 'sin música'}</span></button>`}
     ${demo && (d.mic === 'escuchando' || !d.solo) ? '<button class="pill mira" data-accion="a-tocar" aria-label="saltar la explicación">Saltar</button>' : micBoton(d.mic, 0, d.solo)}
-    <span class="oida" id="oida-lec">${d.solo ? '' : `Oí: ${d.oida ? nombreNotaColor(d.oida) : '—'}`}</span>
+    <span class="oida" id="oida-lec">${d.solo ? d.aviso || '' : `Oí: ${d.oida ? nombreNotaColor(d.oida) : '—'}`}</span>
   </div>
   <div class="zona-media">
     <div class="banda-penta${d.entra && !demo ? ' entra' : ''}" id="zona-penta">${penta}</div>
