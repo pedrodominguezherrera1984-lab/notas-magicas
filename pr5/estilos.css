@@ -339,7 +339,8 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 @media (orientation:portrait){
   .v-leccion.solo.fase-listo .prog,.v-leccion.solo.fase-ritmo .prog{display:none}
   .v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:28px;white-space:nowrap}
-  .v-leccion.solo .barra-sup .pill{padding-inline:12px}
+  .v-leccion.solo .barra-sup{column-gap:5px}.v-leccion.solo .barra-sup .redondo{width:42px;height:42px;min-width:42px;min-height:42px}
+  .v-leccion.solo .barra-sup .pill{padding-inline:8px}.v-leccion.solo .barra-sup .prog{min-width:56px}
   .v-sinc .barra-sup{flex-wrap:nowrap}.v-sinc .barra-sup .titulo{font-size:17px;white-space:nowrap}
 }
 @media (orientation:portrait){.candado{left:calc(100% - 60px);bottom:auto;top:76px}}
