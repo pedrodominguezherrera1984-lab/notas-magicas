@@ -320,9 +320,11 @@ export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', avis
 
 // Mini clase (antes de practicar una nota nueva): subtítulos cortos que van pasando solos (CSS), la tecla y la nota
 // iluminadas y una manito sobre el teclado; al final «¡Tu turno!». Lo puede leer papá o escucharse con 🔊.
-export function subtitulosClase(p, dedo) {
+export function subtitulosClase(p, dedo, solo = false) {
+  // con el piano mandando: una sola frase, quieta, que dice qué hacer
+  if (solo) return `<span class="quieta"><b>Toca ${nombreNota(p)} con el dedo ${dedo}</b><small>${(CONSEJOS[letra(p)] || []).slice(0, 2).join(' ')}</small></span>`;
   const l = letra(p), c = CONSEJOS[l] || ['', '', ''];
-  const lineas = [c[0], c[1], c[2].replace(/^En el pentagrama/, 'En el pentagrama se dibuja así:').replace(/:,/, ':'), `Tócala con el dedo ${dedo} (${NOMBRE_DEDO[dedo] || ''}) en tu teclado`, '¡Tu turno! 🎹'];
+  const lineas = [c[0], c[1], c[2].replace(/^En el pentagrama/, 'En el pentagrama se dibuja así:').replace(/:,/, ':'), `Tócala con el dedo ${dedo} (${NOMBRE_DEDO[dedo] || ''}) en tu teclado`, `¡Toca ${nombreNota(p)} en tu teclado! 🎹`];
   return lineas.map((t, i) => `<span class="sub${i === lineas.length - 1 ? ' ultima' : ''}" style="--i:${i}"><span>${t}</span></span>`).join('');
 }
 
@@ -336,23 +338,24 @@ export function vistaLeccion(d) {
   if (d.capa === 'aviso') capaH = avisoMic(d.avisoTipo);
   else if (d.capa === 'seguir') capaH = capaSeguir();
   else if (d.capa === 'mic') capaH = capa(`<div class="ico">🎤</div><p><b>Enciende el micrófono para que escuche tu teclado</b></p><div class="fila"><button class="btn btn-rosa btn-xl" data-accion="mic">🎤 Encender micrófono</button></div>`);
-  else if (d.capa === 'fin') capaH = capa(`<div class="chulo" aria-label="¡bien!">✓</div><div class="estrella grandes">${estrellasTxt(d.fin.estrellas)}</div><p><b>¡Muy bien!</b></p><div class="fila"><button class="btn" data-accion="otra-vez-paso">🔁 Otra vez</button><button class="btn btn-rosa" data-accion="seguir">Seguir ➜</button></div>`, 'capa-fin');
-  else if (d.fase === 'listo') capaH = capa(`<div class="ico">🎶</div><p><b>Toca cada nota cuando pase la luz</b></p><button class="btn btn-rosa btn-xl" data-accion="empezar">▶ ¡A tocar!</button>`, 'capa-listo');
-  const lateral = intro
-    ? `<div class="botones-intro"><button class="btn" data-accion="escuchar-nota" aria-label="escuchar la nota">🔊</button><button class="btn btn-rosa" data-accion="a-tocar">▶ ¡Tu turno!</button></div>`
-    : `<div class="panel-mano" id="zona-mano">${panelMano(d.dedo, d.textoMano)}</div>`;
+  else if (d.capa === 'fin') capaH = capa(`<div class="chulo" aria-label="¡bien!">✓</div><div class="estrella grandes">${estrellasTxt(d.fin.estrellas)}</div><p><b>¡Muy bien!</b></p>${d.solo && d.mic === 'escuchando' ? '' : '<div class="fila"><button class="btn" data-accion="otra-vez-paso">🔁 Otra vez</button><button class="btn btn-rosa" data-accion="seguir">Seguir ➜</button></div>'}`, 'capa-fin');
+  else if (d.fase === 'listo') capaH = capa(`<div class="ico">🎶</div><p><b>${!d.repite ? 'Toca cada nota cuando pase la luz' : d.repite.aciertos ? `Tocaste ${d.repite.aciertos} de ${d.repite.total} a tiempo. ¡Vamos otra vez!` : 'No oí tu piano. ¡Vamos otra vez!'}</b></p>${d.solo && d.mic === 'escuchando' ? `<p class="arranca">Toca ${nombreNotaColor(d.teclaOn)} para empezar</p>` : '<button class="btn btn-rosa btn-xl" data-accion="empezar">▶ ¡A tocar!</button>'}`, 'capa-listo');
+  // en la mini clase los botones van dentro de la franja de la carita: así nada los tapa en pantallas bajitas
+  const lateral = intro ? '' : `<div class="panel-mano" id="zona-mano">${panelMano(d.dedo, d.textoMano)}</div>`;
   const tec = { ...(d.teclado || {}) };
   if (tec.oida === undefined) tec.oida = d.oida || '';
-  return `<section class="vista v-leccion fase-${d.fase}">
+  return `<section class="vista v-leccion fase-${d.fase}${d.solo ? ' solo' : ''}">
   <div class="barra-sup">
     <button class="redondo" data-accion="salir" aria-label="salir">✕</button>
+    ${d.solo && d.atras ? '<button class="redondo" data-accion="paso-anterior" aria-label="volver al paso anterior">◀</button>' : ''}
+    ${d.solo ? '<button class="redondo repite" data-accion="otra-vez-paso" aria-label="repetir este paso">🔁</button>' : ''}
     <div class="titulo-l">${esc(d.titulo)}</div>
     <div class="consigna" id="zona-consigna">${d.consigna}</div>
     <div class="prog" id="zona-prog"><i style="width:${pct}%"></i><span>${esc(d.progreso.txt)}</span></div>
     ${esRitmo ? `<button class="pill" data-accion="tempo" aria-label="velocidad">${d.ritmo.tempo <= 60 ? '🐢 lento' : '🐇 rápido'}</button>` : ''}
-    <button class="pill${d.musica ? ' on' : ' off'}" data-accion="musica" aria-label="música">🎶 ${d.musica ? 'música' : 'sin música'}</button>
+    ${d.solo ? '' : `<button class="pill${d.musica ? ' on' : ' off'}" data-accion="musica" aria-label="música">🎶 <span class="txt">${d.musica ? 'música' : 'sin música'}</span></button>`}
     ${micBoton(d.mic)}
-    <span class="oida" id="oida-lec">Oí: ${d.oida ? nombreNotaColor(d.oida) : '—'}</span>
+    <span class="oida" id="oida-lec">${d.solo ? '' : `Oí: ${d.oida ? nombreNotaColor(d.oida) : '—'}`}</span>
   </div>
   <div class="zona-media">
     <div class="banda-penta" id="zona-penta">${pent(d.notasPenta, { barras: d.penta.barras, luz: d.penta.luz, animar: d.animar })}</div>
@@ -360,7 +363,7 @@ export function vistaLeccion(d) {
     ${d.fase === 'ritmo' ? `<div class="cuenta" id="cuenta">${d.ritmo.cuenta || ''}</div>` : ''}
   </div>
   <div class="teclado${intro ? ' zoom' : ''}" id="zona-teclado">${teclado(d.teclaOn, d.dedo, tec)}</div>
-  ${intro ? `<div class="globo-tip subtitulos"><span class="cara">${personajeSVG(d.avatar ?? 0)}</span><div class="subs">${subtitulosClase(d.intro.p, d.dedo)}</div></div>` : ''}
+  ${intro ? `<div class="globo-tip subtitulos"><span class="cara">${personajeSVG(d.avatar ?? 0)}</span><div class="subs">${subtitulosClase(d.intro.p, d.dedo, d.solo)}</div><div class="botones-intro"><button class="btn" data-accion="escuchar-nota" aria-label="escuchar la nota">🔊</button>${d.solo ? '' : '<button class="btn btn-rosa" data-accion="a-tocar">▶ ¡Tu turno!</button>'}</div></div>` : ''}
   ${capaH}
 </section>`;
 }

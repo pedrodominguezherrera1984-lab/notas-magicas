@@ -101,11 +101,20 @@ export class Leccion {
     if (this.pasoIndice >= this.pasos.length - 1) return false;
     this.pasoIndice++;
     this.notaIndice = 0; this._fallosNota = 0;
+    this.completados[this.pasoIndice] = false; this.errores[this.pasoIndice] = 0; // al volver atrás, el paso se toca otra vez
     this._avisar();
     return true;
   }
 
   // Repite el paso actual desde el principio (los errores vuelven a 0).
+  // Vuelve al paso anterior, desde su primera nota. Las estrellas ya ganadas no se pierden (se guarda la mejor).
+  pasoAnterior() {
+    if (this.pasoIndice === 0) return false;
+    this.pasoIndice--;
+    this.repetirPaso();
+    return true;
+  }
+
   repetirPaso() {
     this.notaIndice = 0; this._fallosNota = 0;
     this.errores[this.pasoIndice] = 0;

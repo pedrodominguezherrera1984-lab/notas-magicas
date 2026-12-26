@@ -17,6 +17,7 @@ export const NOTAS_SINC = ['C4', 'E4', 'G4']; // primera vez: Do, Mi y Sol en el
 export const SIN_NOTA_MS = 15000;          // sin oír ninguna nota en 15 s: ayuda
 export const CLAVE_VOLVER = 'nm:volver'; // en sessionStorage: dónde estaba la app al pedir el micrófono (claude.ai recarga)
 const TEMPO_LENTO = 60;
+const RITMO_MINIMO = 0.6; // parte de las notas que hay que tocar a tiempo para aprobar un paso al ritmo
 const MUDO_TRAS_SONIDO_MS = 450; // el micrófono ignora lo que suena la propia app
 const DEMORA_OIDO_MS = 270; // el oído avisa unos 270 ms después del golpe (medido con el sonido real)
 const MUDO_TRAS_TECLA_MS = 700;
@@ -285,6 +286,7 @@ export function crearApp(env) {
       return mejor == null ? null : s.ritmo.notas[mejor].p;
     }
     if (s.fase === 'intro') return s.leccion.paso?.notaNueva || null;
+    if (s.fase === 'listo') return s.leccion.paso?.notas[0]?.p || null;
     return null;
   }
   function esperarMic() {
@@ -310,7 +312,7 @@ export function crearApp(env) {
     if (S.vista === 'leccion') {
       S.ultimaOida = p;
       const o = $('#oida-lec');
-      if (o) o.innerHTML = esperada && otraOctava(p, esperada) ? textoOctava(p, esperada) : 'Oí: ' + ui.nombreNotaColor(p);
+      if (o) o.innerHTML = !esperada || S.sesion?.fase === 'ritmo' || pAMidi(esperada) === ev.midi ? '' : otraOctava(p, esperada) ? textoOctava(p, esperada) : `Oí ${ui.nombreNotaColor(p)}. Busca ${ui.nombreNotaColor(esperada)}`;
     }
     if (S.vista === 'papa') {
       S.papa.oida = ui.nombreNota(p) + ' (' + p + ')';
@@ -318,6 +320,10 @@ export function crearApp(env) {
       if (el) el.textContent = S.papa.oida;
       return;
     }
+    // en la mini clase, tocar la nota en el piano ya arranca la práctica y cuenta como la primera
+    if (S.vista === 'leccion' && S.sesion?.fase === 'intro' && !S.sesion.capa && !S.aviso && esperada && pAMidi(esperada) === ev.midi) { S.sesion.fase = 'tocar'; render(); esperarMic(); }
+    // al ritmo: la primera nota, tocada en el piano, arranca la cuenta
+    if (S.vista === 'leccion' && S.sesion?.fase === 'listo' && solo() && !S.sesion.capa && !S.aviso) { if (esperada && pAMidi(esperada) === ev.midi) empezarRitmo(); return; }
     entrada(p);
   }
   // Misma nota en otra octava: se dice claro cuál buscar.
@@ -331,7 +337,7 @@ export function crearApp(env) {
     if (S.vista === 'sincronizar' && S.mic === 'escuchando' && S.sinc.hechos < S.sinc.objetivos.length) {
       S.sinc.ultimaNota = ahora(); S.sinc.oida = ''; S.sinc.ayuda = 'duda'; render(); esperarMic(); return;
     }
-    if (S.vista === 'leccion') { const o = $('#oida-lec'); if (o) o.innerHTML = txt; }
+    if (S.vista === 'leccion' && S.sesion?.fase !== 'intro') { const o = $('#oida-lec'); if (o) o.innerHTML = 'Tócala otra vez'; }
   }
   function alNivel(rms) {
     const v = Math.max(0, Math.min(1, (Math.log10(Math.max(rms, 1e-5)) + 4) / 3.3));
@@ -342,6 +348,9 @@ export function crearApp(env) {
   }
 
   // ---------- sesiones (lección, repaso, canción) ----------
+  // Con el micrófono oyendo, la clase avanza sola: nadie tiene que tocar la pantalla entre paso y paso.
+  const solo = () => !pruebaToques && S.mic === 'escuchando';
+  function avanzaSolo(cond, f, ms) { programar(() => { if (solo() && cond()) f(); }, ms); }
   function faseInicial(paso) {
     return paso.tipo === 'nota' ? 'intro' : paso.tipo === 'final' ? 'listo' : 'tocar';
   }
@@ -420,6 +429,7 @@ export function crearApp(env) {
       const distintas = [...new Set(notas.map((n) => ui.nombreNota(n.p)))];
       const orden = [...new Map(notas.map((n) => [ui.nombreNota(n.p), n.p])).values()];
       if (!esp) consigna = '¡Muy bien!';
+      else if (!pruebaToques) consigna = `Toca ${nombre(esp.p)}${enTeclado}`; // una sola orden a la vez
       else if (paso.tipo === 'calentar') consigna = `Deditos 1 2 3 4 5${enTeclado}`;
       else if (distintas.length === 1) consigna = `Toca la nota ${nombre(esp.p)}${enTeclado}`;
       else if (distintas.length === 2) consigna = `Toca ${nombre(orden[0])} y luego ${nombre(orden[1])}${enTeclado}`;
@@ -438,7 +448,7 @@ export function crearApp(env) {
     let capa = s.capa;
     if (S.aviso === 'mic') capa = 'aviso';
     return {
-      avisoTipo: S.avisoTipo, oida: S.ultimaOida || '',
+      avisoTipo: S.avisoTipo, oida: S.ultimaOida || '', solo: !pruebaToques, atras: L.pasoIndice > 0, repite: s.repite || null,
       titulo, progreso, musica: sonido.musica, mic: S.mic, fase: s.fase, consigna, notasPenta: vis,
       penta: { barras, luz }, dedo, textoMano: 'Ahora:', teclaOn, capa, avatar: S.progreso.avatar ?? 0,
       // teclado real (61 teclas); en la mini clase, zoom alrededor de la nota y manito sobre la tecla
@@ -508,6 +518,8 @@ export function crearApp(env) {
     s.fase = 'fin';
     s.capa = 'fin';
     render();
+    const paso = L.pasoIndice;
+    avanzaSolo(() => S.sesion === s && s.fase === 'fin' && L.pasoIndice === paso && S.vista === 'leccion', siguientePaso, 1700);
   }
 
   function irPremio() {
@@ -529,6 +541,7 @@ export function crearApp(env) {
   function siguientePaso() {
     const s = S.sesion, L = s.leccion;
     s.capa = null;
+    s.repite = null;
     if (!L.siguientePaso()) return irPremio();
     s.fase = faseInicial(L.paso);
     s.ritmo = null;
@@ -536,11 +549,12 @@ export function crearApp(env) {
     esperarMic();
   }
 
-  function repetirPaso() {
+  function repetirPaso(anterior = false) {
     const s = S.sesion;
     pararRitmo();
-    s.leccion.repetirPaso();
+    if (!(anterior && s.leccion.pasoAnterior())) s.leccion.repetirPaso();
     s.capa = null;
+    s.repite = null;
     s.ritmo = null;
     s.fase = faseInicial(s.leccion.paso);
     render();
@@ -609,13 +623,24 @@ export function crearApp(env) {
       s.sigAcorde++;
     }
     refrescarRitmo();
-    if (r.terminado) return terminarRitmo();
+    if (r.terminado || (R.aciertos.size === 0 && R.perdidas.size >= 4)) return terminarRitmo(); // nadie está tocando: no sigue sola
     s.raf = cuadro(tick);
   }
   function terminarRitmo() {
     const s = S.sesion, L = s.leccion, i = L.pasoIndice;
     pararRitmo();
     const pz = s.ritmo.puntaje();
+    // Sin tocar, o con menos de 6 de cada 10 notas a tiempo, el paso NO se aprueba ni se guarda: se repite.
+    if (pz.aciertos / pz.total < RITMO_MINIMO) {
+      anotar('ritmo-repite', { aciertos: pz.aciertos, total: pz.total });
+      s.ritmo = null;
+      s.fase = 'listo';
+      s.repite = { aciertos: pz.aciertos, total: pz.total };
+      render();
+      esperarMic();
+      return;
+    }
+    s.repite = null;
     // Leccion no tiene método para cerrar un paso en modo al ritmo: se marca con su estado público.
     L.completados[i] = true;
     L.errores[i] = erroresDeRitmo(pz);
@@ -732,6 +757,7 @@ export function crearApp(env) {
         z.ok = true; z.sesion = true; pararRelojSinc();
         escribirJSON(storage, CLAVE_SINC, { ok: true });
         anotar('sinc-ok', { notas: z.objetivos.length });
+        avanzaSolo(() => S.vista === 'sincronizar' && z === S.sinc && z.hechos >= z.objetivos.length, () => acciones['sinc-listo'](), 1300);
       }
     } else {
       z.fallos++;
@@ -797,6 +823,7 @@ export function crearApp(env) {
     empezar() { empezarRitmo(); },
     seguir() { siguientePaso(); },
     'otra-vez-paso'() { repetirPaso(); },
+    'paso-anterior'() { repetirPaso(true); },
     'otra-vez'() {
       const s = S.sesion;
       if (!s) return ir('castillo');
@@ -873,11 +900,20 @@ export function crearApp(env) {
   }
 
   // ---------- eventos (delegados en la raíz) ----------
+  // En el navegador del celular las barras de Chrome se comen media pantalla: al tocar un botón se ocultan.
+  function pantallaCompleta() {
+    try {
+      const d = globalThis.document, r = d && d.documentElement;
+      if (!r || !r.requestFullscreen || d.fullscreenElement || S.vista === 'papa') return;
+      if (!matchMedia('(pointer:coarse)').matches || matchMedia('(display-mode:standalone)').matches) return;
+      r.requestFullscreen({ navigationUI: 'hide' }).then(() => globalThis.screen?.orientation?.lock?.('landscape')).catch(() => {});
+    } catch { /* sigue sin pantalla completa */ }
+  }
   const cerca = (e, sel) => (e.target && e.target.closest ? e.target.closest(sel) : null);
   if (raiz.addEventListener) {
     raiz.addEventListener('click', (e) => {
       const el = cerca(e, '[data-accion]');
-      if (el) accion(el.dataset.accion, el.dataset);
+      if (el) { pantallaCompleta(); accion(el.dataset.accion, el.dataset); }
     });
     raiz.addEventListener('pointerdown', (e) => {
       if (sonido.desbloquear) sonido.desbloquear();
