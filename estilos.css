@@ -105,7 +105,7 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 /* franja media: la banda va de borde a borde (margen negativo = relleno de .vista); a la derecha, la columna de la manito */
 .zona-media{flex:1;min-height:0;display:flex;gap:calc(var(--u)*1.4);position:relative;margin:0 calc(-1*max(8px,calc(var(--u)*2.4)))}
 .banda-penta{flex:1;min-width:0;overflow:hidden;padding:calc(var(--u)*.4) 0}
-.banda-penta svg{width:100%;height:100%;display:block;overflow:visible}
+.banda-penta>svg{width:100%;height:100%;display:block;overflow:visible}
 /* teclado real: las 61 teclas de borde a borde, bien alto. Solo guía: tocarlo no cuenta. */
 .teclado{position:relative;flex:none;height:clamp(96px,43cqh,460px);overflow:hidden;touch-action:none;background:#17111f;
   margin:0 calc(-1*max(8px,calc(var(--u)*2.4))) calc(-1*max(6px,calc(var(--u)*1.2)));border-top:2px solid #0d0a12;transition:height .7s ease-in-out}
@@ -143,7 +143,7 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .fase-intro .consigna{visibility:hidden}
 .fase-intro .barra-sup [data-accion="paso-anterior"],.fase-intro .barra-sup .repite{order:30}
 .fase-intro .banda-penta{position:relative;padding:0}
-.fase-intro .banda-penta svg{position:absolute;left:0;bottom:0;height:55cqh;width:100%}
+.fase-intro .banda-penta>svg{position:absolute;left:0;bottom:0;height:55cqh;width:100%}
 .d-todo{height:43cqh}.d-medio{height:43cqh}.d-cerca{height:55cqh}.d-primer{height:97cqh}
 .d-medio .cuadro-teclado{--vis:24}.d-cerca .cuadro-teclado{--vis:18}.d-primer .cuadro-teclado{--vis:16.6}
 .d-primer .teclas{bottom:27%}
@@ -369,7 +369,7 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
   .teclado{height:clamp(150px,40cqh,460px)}
   .d-todo,.d-medio{height:40cqh}.d-cerca{height:48cqh}.d-primer{height:74cqh}
   .d-medio .cuadro-teclado{--vis:13}.d-cerca .cuadro-teclado{--vis:10}.d-primer .cuadro-teclado{--vis:9}
-  .fase-intro .banda-penta svg{height:100%}
+  .fase-intro .banda-penta>svg{height:100%}
   .m-tocar{top:66%}
   .subt{max-width:88%;font-size:21px}
   .t-bl.on .nombre-tecla{font-size:26px}

@@ -8,6 +8,7 @@ const LISTA_MS = 195, TOPE_MS = 400; // la ventana (171 ms) debe quedar toda des
 // Confirmación pronta: con una ventana corta (85 ms) y condiciones más duras. Si no queda clara, decide la larga de siempre.
 // La nota pedida se confirma en 2 cuadros; cualquier otra necesita 3 y más margen (para no poner una tecla roja por error).
 export const PRONTO = { ventana: 4096, desde: 75, cuadros: 2, margen: 0.1, cuadrosOtra: 3, margenOtra: 0.2, minimo: 0.2, cobertura: 0.7, cents: 12, crece: 1.5 };
+const MISMA_MS = 250; // un golpe que crece en dos tiempos no son dos teclas: la misma nota tan seguida cuenta una vez
 const HASTA_GOLPE_MS = 35; // lo que tarda en notarse el golpe (medido con el sonido real)
 export const AJUSTES = { tol: 35, falta: 0.55, margen: 0.08, minimo: 0.15, piso: 0.04, exp: 0.5, resta: 0.7, cobertura: 0.6, cuadros: 3, fund: 0.12 };
 
@@ -126,6 +127,11 @@ export class DetectorNotas {
       if (G.veces >= AJUSTES.cuadros) { sale = { midi: r.midi, cents: r.cents, t: tMs, desde: van + HASTA_GOLPE_MS, esperada: this.esperado == null || r.midi === this.esperado }; this._golpe = null; }
       else if (van >= TOPE_MS) { sale = { duda: true, t: tMs, mejor: r.mejor }; this._golpe = null; } // mejor: a qué tecla se parecía
     }
+    if (sale && !sale.duda) {
+      const u = this._ultima, golpe = tMs - sale.desde;
+      this._ultima = { midi: sale.midi, t: golpe, sono: tMs };
+      if (u && u.midi === sale.midi && (golpe - u.t < MISMA_MS || tMs - u.sono < MISMA_MS)) sale = null;
+    }
     this._colas.push(cola); if (this._colas.length > MEMORIA) this._colas.shift();
     this._previas.push(Float32Array.from(buf)); if (this._previas.length > 3) this._previas.shift();
     return sale;
@@ -151,14 +157,25 @@ export class Oido {
   get calibracion() { return { ruidoRms: this._ruido, desfaseCents: 0 }; }
   get suspendido() { return !!(this._ctx && this._ctx.state === 'suspended'); }
   reanudarAudio() { if (this.suspendido) { try { this._ctx.resume(); } catch { /* sigue */ } } }
-  async iniciar() {
-    if (this.escuchando) return;
+  iniciar() { // dos llamadas a la vez dejaban dos oídos encendidos: cada tecla sonaba dos veces
+    if (this.escuchando) return Promise.resolve();
+    if (this._abriendo) return this._abriendo;
+    const p = this._abrir().finally(() => { if (this._abriendo === p) this._abriendo = null; });
+    return (this._abriendo = p);
+  }
+  async _abrir() {
+    const turno = this._turno || 0, viejo = () => turno !== (this._turno || 0); // detener() mientras abre: esta apertura ya no vale
+    const soltar = (st, c) => { st.getTracks().forEach((t) => t.stop()); try { c?.close(); } catch { /* ya */ } };
     const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : null;
     if (!md || !md.getUserMedia) { const e = new Error('Micrófono no disponible en este navegador'); e.name = 'NotFoundError'; throw e; }
     // sin filtros de voz: deforman el piano
     const stream = await md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    if (viejo()) return soltar(stream);
     const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
-    if (ctx.state === 'suspended') { try { await ctx.resume(); } catch { /* sigue */ } }
+    // sin un toque, el iPad puede no contestar nunca: no se espera más de un segundo y medio
+    if (ctx.state === 'suspended') { try { await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 1500))]); } catch { /* sigue */ } }
+    if (viejo()) return soltar(stream, ctx);
+    if (ctx.state === 'suspended') window.addEventListener?.('pointerdown', () => { ctx.resume()?.catch?.(() => {}); }, { once: true }); // con el primer toque oye
     const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();
     an.fftSize = VENTANA; an.smoothingTimeConstant = 0; src.connect(an);
     const buf = new Float32Array(VENTANA), det = new DetectorNotas({ sampleRate: ctx.sampleRate });
@@ -176,6 +193,7 @@ export class Oido {
     for (const t of stream.getTracks()) t.addEventListener?.('ended', () => { if (this._stream === stream) { this.detener(); this.onCorte(); } });
   }
   detener() {
+    this._turno = (this._turno || 0) + 1; this._abriendo = null;
     clearInterval(this._timer); this._timer = null; this._niveles = null;
     if (this._stream) this._stream.getTracks().forEach((t) => t.stop());
     if (this._src) { try { this._src.disconnect(); } catch { /* ya */ } }

@@ -48,7 +48,8 @@ export function crearSonido(opciones = {}) {
       bus.gain.value = 0.12; // acompañamiento bajo: con fuerte el eco confunde al micrófono (87 % en la prueba)
       bus.connect(maestro);
     }
-    if (ctx.state === 'suspended' && ctx.resume) { try { ctx.resume(); } catch { /* sigue */ } }
+    if (ctx.state !== 'running' && ctx.state !== 'closed' && ctx.resume) // en tabletas queda 'interrupted' al abrir el micrófono
+      { try { ctx.resume(); } catch { /* sigue */ } }
     return true;
   }
 

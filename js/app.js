@@ -199,7 +199,7 @@ export function crearApp(env) {
       centinela = c || null;
       anotar('pantalla-ok');
       // 'release' sin que la app la suelte = la perdió (pantalla oculta, batería, el sistema)
-      if (c && c.addEventListener) c.addEventListener('release', () => { if (centinela === c) { centinela = null; anotar('pantalla-perdida'); } });
+      if (c && c.addEventListener) c.addEventListener('release', () => { if (centinela === c) { centinela = null; anotar('pantalla-perdida'); actualizarPantalla(); } }); // se vuelve a pedir de una
       if (!quierePantalla()) soltarPantalla();
     }, (e) => { pidiendoWL = false; centinela = null; S.pantallaFallo = true; anotar('pantalla-negada', { error: e && e.name }); }); // sin permiso (p. ej. el marco): sigue sin romper
   }
@@ -270,8 +270,11 @@ export function crearApp(env) {
     // claude.ai: el primer permiso falla y la página se recarga; esto deja volver al mismo sitio.
     escribirJSON(ses, CLAVE_VOLVER, { t: ahoraAbs(), vista: S.vista, sesion: resumenSesion() });
     render();
+    const turno = S.micTurno = (S.micTurno || 0) + 1;
     try {
       await oido.iniciar();
+      // se apagó mientras abría (o ya hay otro pedido): este no dice que oye
+      if (turno !== S.micTurno || oido.escuchando === false) return false;
       S.mic = 'escuchando';
       S.micPermitido = true;
       S.aviso = null;
@@ -279,6 +282,7 @@ export function crearApp(env) {
       anotar('mic-ok');
       esperarMic();
     } catch (e) {
+      if (turno !== S.micTurno) return false;
       S.ultimoErrorMic = e && e.name;
       let permiso = null;
       if (trasPausa) {
@@ -370,7 +374,7 @@ export function crearApp(env) {
     }
     // En la clase solo pide repetir si lo que sonó se parece a la nota pedida; hablar cerca o golpear la mesa no interrumpe.
     const esp = S.vista === 'leccion' && S.sesion?.fase === 'tocar' ? pAMidi(notaEsperadaAhora()) : null;
-    if (esp != null && ev.mejor != null && Math.abs(ev.mejor - esp) <= 4) avisar('Tócala otra vez');
+    if (esp != null && ev.mejor != null && (Math.abs(ev.mejor - esp) <= 4 || Math.abs(ev.mejor - esp) % 12 === 0)) avisar('Tócala otra vez'); // también si la confundió de octava: que no quede muda
   }
   function alNivel(rms) {
     const v = Math.max(0, Math.min(1, (Math.log10(Math.max(rms, 1e-5)) + 4) / 3.3));
@@ -641,6 +645,7 @@ export function crearApp(env) {
     if (sigueSonando) S.micMudoHasta = mudoHasta; else sonido.silenciar(); // la campanita termina, y el micrófono no la oye
     s.ultima = null;
     s.ritmo = null; s.entra = true;
+    S.pantallaFallo = false; // si la tableta negó la pantalla encendida, se vuelve a pedir en cada paso
     s.fase = faseInicial(s.leccion.paso);
     apagarSono(); avisoTxt = '';
     render();
@@ -988,6 +993,8 @@ export function crearApp(env) {
     try {
       const d = globalThis.document, r = d && d.documentElement;
       if (!r || !r.requestFullscreen || d.fullscreenElement || S.vista === 'papa') return;
+      const n = globalThis.navigator || {};
+      if (/iPad/.test(n.userAgent || '') || (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1)) return; // el iPad pone su propia X encima de la pausa
       if (!matchMedia('(pointer:coarse)').matches || matchMedia('(display-mode:standalone)').matches) return;
       r.requestFullscreen({ navigationUI: 'hide' }).then(() => globalThis.screen?.orientation?.lock?.('landscape')).catch(() => {});
     } catch { /* sigue sin pantalla completa */ }
@@ -1047,7 +1054,7 @@ export function crearApp(env) {
     estado: S, accion, tecla, tick, render, entrada, anotar, registro: reg,
     pausar() {
       anotar('oculta', { en: donde() });
-      S.micAntes = S.micAntes || (S.mic === 'escuchando' && (S.vista === 'leccion' || S.vista === 'sincronizar'));
+      S.micAntes = S.micAntes || ((S.mic === 'escuchando' || S.mic === 'pidiendo') && (S.vista === 'leccion' || S.vista === 'sincronizar'));
       pararRitmo(); callarTodo(); detenerMic(); sonido.silenciar();
       if (S.sesion && S.sesion.fase === 'ritmo') { S.sesion.fase = 'listo'; S.sesion.ritmo = null; }
       render();
