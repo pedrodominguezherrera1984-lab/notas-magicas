@@ -434,7 +434,7 @@ export function crearApp(env) {
   }
   // Pasos con luz: arrancan solos. Si nadie tocó nada, esperan a que ella toque la primera nota.
   const arrancaSola = (s) => solo() && enClase(s) && !(s.repite && !s.repite.aciertos);
-  const textoLuz = (s) => (s.repite ? `Tocaste ${s.repite.aciertos} de ${s.repite.total}. ¡Otra vez!` : 'Las notas viajan: tócalas cuando lleguen a la luz');
+  const textoLuz = (s) => (s.repite ? `Tocaste ${s.repite.aciertos} de ${s.repite.total}. ¡Otra vez!` : 'Toca cuando lleguen a la luz');
   // La tecla se ilumina si pasa un rato sin tocar (o al primer tropiezo). Antes, ella lee la nota.
   function esperarLuz() {
     const s = S.sesion;
