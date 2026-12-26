@@ -1,4 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><title>galeria</title><body style="margin:0;background:#222;color:#fff;font:14px system-ui"><div id="g" aria-hidden="true" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px"></div><script>
-const q=new URLSearchParams(location.search),w=+q.get('w')||740,h=+q.get('h')||240,z=+q.get('z')||.6,vw=+q.get('vw')||w,oy=+q.get('oy')||0;
-setTimeout(()=>{for(const f of (q.get('f')||'').split('~')){const d=document.createElement('div');const ox=+(/ox:([\d]+)/.exec(f)||[0,0])[1];d.style.cssText=`width:${vw*z}px;height:${(h-oy)*z+16}px;overflow:hidden;position:relative;isolation:isolate`;d.innerHTML=`<div style="font-size:12px;height:16px;background:#222">${f}</div><iframe src="app.html?${f.replace(/\./g,'&').replace(/:/g,'=')}" style="width:${w}px;height:${h}px;border:0;position:absolute;left:${-ox*z}px;top:${16-oy*z}px;z-index:-1;transform:scale(${z});transform-origin:0 0"></iframe>`;g.append(d)}},9000)
-</script>

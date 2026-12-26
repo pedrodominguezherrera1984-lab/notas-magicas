@@ -5,6 +5,10 @@ export const VENTANA = 8192;
 const N_FFT = 16384, F_TOPE = 5200, MIDI_MIN = 36, MIDI_MAX = 96;
 const RMS_MIN = 0.003, RAZON_ATAQUE = 1.5, MEMORIA = 5; // MEMORIA en cuadros de 20 ms
 const LISTA_MS = 195, TOPE_MS = 400; // la ventana (171 ms) debe quedar toda después del golpe
+// Confirmación pronta: con una ventana corta (85 ms) y condiciones más duras. Si no queda clara, decide la larga de siempre.
+// La nota pedida se confirma en 2 cuadros; cualquier otra necesita 3 y más margen (para no poner una tecla roja por error).
+export const PRONTO = { ventana: 4096, desde: 75, cuadros: 2, margen: 0.1, cuadrosOtra: 3, margenOtra: 0.2, minimo: 0.2, cobertura: 0.7, cents: 12, crece: 1.5 };
+const HASTA_GOLPE_MS = 35; // lo que tarda en notarse el golpe (medido con el sonido real)
 export const AJUSTES = { tol: 35, falta: 0.55, margen: 0.08, minimo: 0.15, piso: 0.04, exp: 0.5, resta: 0.7, cobertura: 0.6, cuadros: 3, fund: 0.12 };
 
 export function midiAHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
@@ -15,12 +19,12 @@ export function hzAMidi(hz) {
 
 const _cos = new Float64Array(N_FFT / 2), _sin = new Float64Array(N_FFT / 2);
 for (let i = 0; i < N_FFT / 2; i++) { _cos[i] = Math.cos(2 * Math.PI * i / N_FFT); _sin[i] = Math.sin(2 * Math.PI * i / N_FFT); }
-const _hann = new Float64Array(VENTANA);
-for (let i = 0; i < VENTANA; i++) _hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (VENTANA - 1));
+const _hann = {};
+function hann(W) { return _hann[W] || (_hann[W] = Float64Array.from({ length: W }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (W - 1)))); }
 
-export function espectro(x) { // magnitudes, x de largo VENTANA
-  const n = N_FFT, re = new Float64Array(n), im = new Float64Array(n);
-  for (let i = 0; i < VENTANA; i++) re[i] = x[i] * _hann[i];
+export function espectro(x, W = VENTANA) { // magnitudes de las últimas W muestras de x
+  const n = N_FFT, re = new Float64Array(n), im = new Float64Array(n), H = hann(W), o = x.length - W;
+  for (let i = 0; i < W; i++) re[i] = x[o + i] * H[i];
   for (let i = 1, j = 0; i < n; i++) {
     let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b;
     if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t; }
@@ -34,7 +38,7 @@ export function espectro(x) { // magnitudes, x de largo VENTANA
     }
   }
   const m = new Float64Array(n / 2);
-  for (let i = 0; i < n / 2; i++) m[i] = 4 * Math.hypot(re[i], im[i]) / VENTANA;
+  for (let i = 0; i < n / 2; i++) m[i] = 4 * Math.hypot(re[i], im[i]) / W;
   return m;
 }
 
@@ -82,6 +86,12 @@ export function elegirTecla(picos) {
   return { midi: seguro ? p.midi : null, mejor: p.midi, segundo: q.midi, s: p.s, margen: p.s - q.s, cob: p.cob, cents: Math.round(p.cents * 10) / 10 };
 }
 
+// Cuánto creció la fundamental con el golpe: si ya venía sonando igual, es resonancia y no una tecla nueva.
+function crecio(mag, antes, hz, sr) {
+  const c = Math.round(hz * N_FFT / sr); let a = 0, b = 1e-9;
+  for (let i = c - 3; i <= c + 3; i++) { a = Math.max(a, mag[i]); if (antes) b = Math.max(b, antes[i]); }
+  return a / b;
+}
 function rmsCola(b, n) { let s = 0; for (let i = b.length - n; i < b.length; i++) s += b[i] * b[i]; return Math.sqrt(s / n); }
 
 export class DetectorNotas {
@@ -90,7 +100,7 @@ export class DetectorNotas {
     this.ultimo = { hz: null, claridad: 0, rms: 0 };
     this._salto = Math.round(sampleRate * 0.02); this._colas = []; this._previas = []; this._golpe = null;
   }
-  // La nota pedida NO influye en lo que se oye; solo marca si coincidió exacta.
+  // La nota pedida NO cambia qué tecla se oye; solo decide cuántos cuadros hacen falta para confirmarla pronto.
   esperar(midi) { this.esperado = midi == null ? null : midi; }
   ajustarCalibracion({ ruidoRms } = {}) { if (Number.isFinite(ruidoRms)) this.ruidoRms = Math.max(0, Math.min(0.02, ruidoRms)); }
   get umbral() { return Math.max(RMS_MIN, this.ruidoRms * 2.5); }
@@ -104,18 +114,32 @@ export class DetectorNotas {
     if (cola > g && cola > antes * RAZON_ATAQUE && !(this._golpe && tMs - this._golpe.t < 90)) {
       this._golpe = { t: tMs, previa: this._previas[0] || null };
     }
-    const G = this._golpe;
-    if (G && tMs - G.t >= LISTA_MS) {
+    const G = this._golpe, van = G ? tMs - G.t : 0;
+    if (G && van >= PRONTO.desde && van < LISTA_MS) {
+      const m = this._pronta(G, buf);
+      if (m) { sale = { ...m, t: tMs, desde: van + HASTA_GOLPE_MS }; this._golpe = null; }
+    } else if (G && van >= LISTA_MS) {
       let resta = null;
       if (G.previa) { G.fondo = G.fondo || espectro(G.previa); resta = G.fondo.map((v) => v * AJUSTES.resta); }
       const r = elegirTecla(picosDe(espectro(buf), this.sampleRate, resta));
       if (r.midi != null && r.midi === G.cand) G.veces++; else { G.cand = r.midi; G.veces = r.midi == null ? 0 : 1; }
-      if (G.veces >= AJUSTES.cuadros) { sale = { midi: r.midi, cents: r.cents, t: tMs, esperada: this.esperado == null || r.midi === this.esperado }; this._golpe = null; }
-      else if (tMs - G.t >= TOPE_MS) { sale = { duda: true, t: tMs, mejor: r.mejor }; this._golpe = null; } // mejor: a qué tecla se parecía
+      if (G.veces >= AJUSTES.cuadros) { sale = { midi: r.midi, cents: r.cents, t: tMs, desde: van + HASTA_GOLPE_MS, esperada: this.esperado == null || r.midi === this.esperado }; this._golpe = null; }
+      else if (van >= TOPE_MS) { sale = { duda: true, t: tMs, mejor: r.mejor }; this._golpe = null; } // mejor: a qué tecla se parecía
     }
     this._colas.push(cola); if (this._colas.length > MEMORIA) this._colas.shift();
     this._previas.push(Float32Array.from(buf)); if (this._previas.length > 3) this._previas.shift();
     return sale;
+  }
+  _pronta(G, buf) {
+    const P = PRONTO, mag = espectro(buf, P.ventana);
+    if (G.previa && !G.fondoC) G.fondoC = espectro(G.previa, P.ventana);
+    const r = elegirTecla(picosDe(mag, this.sampleRate, G.fondoC ? G.fondoC.map((v) => v * AJUSTES.resta) : null));
+    const pedida = r.midi != null && r.midi === this.esperado;
+    const clara = r.midi != null && r.margen >= (pedida ? P.margen : P.margenOtra) && r.s >= P.minimo && r.cob >= P.cobertura
+      && Math.abs(r.cents) <= P.cents && crecio(mag, G.fondoC, midiAHz(r.midi), this.sampleRate) >= P.crece;
+    if (clara && r.midi === G.candC) G.vecesC++; else { G.candC = clara ? r.midi : null; G.vecesC = clara ? 1 : 0; }
+    if (!clara || G.vecesC < (pedida ? P.cuadros : P.cuadrosOtra)) return null;
+    return { midi: r.midi, cents: r.cents, esperada: this.esperado == null || pedida, pronto: true };
   }
 }
 
