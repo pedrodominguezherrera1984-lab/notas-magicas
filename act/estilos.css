@@ -119,13 +119,29 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .t-ng{position:absolute;top:0;height:60%;transform:translateX(-50%);background:linear-gradient(90deg,#0a0a0c,#3d3b42 22%,#2a282e 78%,#0a0a0c);
   border-radius:0 0 3px 3px;box-shadow:0 3px 3px rgba(0,0,0,.4),inset 0 -5px 0 #121114;cursor:pointer;z-index:2}
 .t-bl span,.t-ng span{pointer-events:none}
-/* Do central siempre en morado con su nombre · la que la app oyó, gris un instante · la pedida, turquesa de arriba abajo con su nombre en un globo */
+/* Do central siempre en morado con su nombre · la acertada, verde un instante; la equivocada, coral suave un instante · la pedida, turquesa de arriba abajo con su nombre en un globo y una luz que recorre el borde (.aro) */
 .nombre-tecla{position:absolute;left:50%;transform:translateX(-50%);bottom:26%;font-weight:900;line-height:1;color:#2b1140;font-size:clamp(9px,calc(62cqw/var(--vis)),22px)}
 .t-bl.do4{background:linear-gradient(180deg,#8a35a8,#c98fdc 45%,#f1dcf8)}
 .t-bl.on{background:linear-gradient(180deg,#0fae9f,#16c9b9 55%,#3fe6d7);box-shadow:inset 0 -4px 0 #0b8e84}
 .t-ng.on{background:linear-gradient(180deg,#0fae9f,#16c9b9)}
-.t-bl.sono,.t-bl.tiembla{background:linear-gradient(180deg,#8f8b95,#b9b5bf)}
-.t-ng.sono,.t-ng.tiembla{background:#8d8698}
+.t-bl.bien{background:linear-gradient(180deg,#5fd08a,#c9f5d6)}.t-ng.bien{background:#4fbf7a}
+.t-bl:not(.on).mal{background:linear-gradient(180deg,#ff9d86,#ffd3c7)}.t-ng:not(.on).mal{background:#f08a72}
+.aro{position:absolute;top:0;height:100%;transform:translateX(-50%);min-width:15px;z-index:4;pointer-events:none;border-radius:0 0 6px 6px;contain:layout}
+.aro::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 4px 2px #7ffff2,0 0 14px 4px rgba(20,232,214,.8);animation:late 1.1s ease-in-out infinite alternate;will-change:opacity}
+.aro.otra::before{content:"";position:absolute;inset:0;border-radius:inherit;background:#fff;opacity:0;animation:otraVez .4s ease-out}
+.aro .orilla{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+/* la luz recorre el borde en cuatro tramos; solo transform y opacity, para que no frene el celular */
+.aro i{position:absolute;background:#fffbd0;border-radius:3px;will-change:transform;animation:1.4s linear infinite}
+.aro i:nth-child(1){top:0;left:0;width:100%;height:4px;transform:translateX(-101%);animation-name:borde1}
+.aro i:nth-child(2){top:0;right:0;width:4px;height:40%;transform:translateY(-101%);animation-name:borde2}
+.aro i:nth-child(3){bottom:0;left:0;width:100%;height:4px;transform:translateX(101%);animation-name:borde3}
+.aro i:nth-child(4){top:0;left:0;width:4px;height:40%;transform:translateY(251%);animation-name:borde4}
+@keyframes borde1{0%{transform:translateX(-101%)}12%,100%{transform:translateX(101%)}}
+@keyframes borde2{0%,5%{transform:translateY(-101%)}55%,100%{transform:translateY(251%)}}
+@keyframes borde3{0%,46%{transform:translateX(101%)}60%,100%{transform:translateX(-101%)}}
+@keyframes borde4{0%,50%{transform:translateY(251%)}100%{transform:translateY(-101%)}}
+@keyframes late{from{opacity:.35}to{opacity:1}}
+@keyframes otraVez{0%{opacity:.95}100%{opacity:0}}
 .t-bl.on .nombre-tecla,.t-ng.on .nombre-tecla{bottom:3%;z-index:5;background:#2b1140;color:#fff;border-radius:7px;padding:.14em .42em .2em;font-size:clamp(17px,7.4cqh,34px)}
 .t-bl.on .nombre-tecla::before{content:"";position:absolute;left:50%;top:-6px;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#2b1140}
 
@@ -145,7 +161,7 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .fase-intro .d-nombre .nueva .nombre-tecla{opacity:1;bottom:auto;top:7%;z-index:4;background:#2b1140;color:#fff;border-radius:7px;padding:.14em .42em .2em;font-size:clamp(17px,7cqh,34px)}
 .d-negras .t-ng.juntas{background:linear-gradient(180deg,#0f7f78,#159b91)}
 .fase-intro .d-on .t-bl.nueva{background:linear-gradient(180deg,#27dcae,#9ff3da 60%,#d9fbf0)}
-.t-bl,.t-ng{transition:filter .4s}
+.fase-intro .t-bl,.fase-intro .t-ng{transition:filter .4s}
 .d-oscuro .t-bl:not(.nueva),.d-oscuro .t-ng{filter:brightness(.42)}
 .pone{position:absolute;top:0;bottom:0;pointer-events:none;z-index:3;overflow:visible}
 .mano{position:absolute;left:0;width:100%;height:auto;opacity:0;transform:translateY(60%);transition:transform .6s ease-out,opacity .35s;filter:drop-shadow(0 4px 5px rgba(0,0,0,.35))}
@@ -177,8 +193,6 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 .v-leccion .chico{min-width:0;width:44px;justify-content:center;padding:0;background:rgba(255,255,255,.16)}
 .capa-chulo .chulo{margin:0}
 .capa.capa-chulo{background:transparent;pointer-events:none;place-items:start end;padding:calc(max(44px,calc(var(--u)*5)) + 10px) max(14px,calc(var(--u)*2.4)) 0 0}
-.tiembla{animation:tiembla .14s ease-in-out 3}
-@keyframes tiembla{0%,100%{translate:0 0}25%{translate:-2px 0}75%{translate:2px 0}}
 #luz{filter:drop-shadow(0 0 6px #7ff7ee)}
 
 /* capas (tarjetas encima) */
@@ -251,6 +265,7 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
+  .aro .orilla{box-shadow:inset 0 0 0 3px #fffbd0}.aro i{display:none}
 }
 
 /* personajes: nombre bajo cada uno; primero Niña / Niño */
@@ -356,6 +371,8 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 @media (orientation:landscape){
   .v-leccion.solo .consigna,.v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:clamp(18px,5.6cqh,30px)}
   .v-leccion .barra-sup{flex-wrap:nowrap}
+  .v-leccion.solo .titulo-l{display:none}
+  .v-leccion.solo .consigna{order:0;flex:1 1 0;min-width:0}
 }
 @media (orientation:portrait){
   .teclado{height:clamp(150px,40cqh,460px)}
@@ -379,3 +396,4 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 .veloc button:disabled{opacity:.3}
 .veloc b{min-width:3.1em;text-align:center;font-size:20px}
 @media (orientation:landscape) and (max-height:330px){.veloc button{height:42px;min-height:42px}}
+.version{position:absolute;right:max(10px,calc(var(--u)*1.6));bottom:4px;font-size:13px;font-weight:700;color:#7a5f9c}
