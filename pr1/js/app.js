@@ -17,6 +17,7 @@ export const NOTAS_SINC = ['C4', 'E4', 'G4']; // primera vez: Do, Mi y Sol en el
 export const SIN_NOTA_MS = 15000;          // sin oír ninguna nota en 15 s: ayuda
 export const CLAVE_VOLVER = 'nm:volver'; // en sessionStorage: dónde estaba la app al pedir el micrófono (claude.ai recarga)
 const TEMPO_LENTO = 60;
+const RITMO_MINIMO = 0.6; // parte de las notas que hay que tocar a tiempo para aprobar un paso al ritmo
 const MUDO_TRAS_SONIDO_MS = 450; // el micrófono ignora lo que suena la propia app
 const DEMORA_OIDO_MS = 270; // el oído avisa unos 270 ms después del golpe (medido con el sonido real)
 const MUDO_TRAS_TECLA_MS = 700;
@@ -447,7 +448,7 @@ export function crearApp(env) {
     let capa = s.capa;
     if (S.aviso === 'mic') capa = 'aviso';
     return {
-      avisoTipo: S.avisoTipo, oida: S.ultimaOida || '', solo: !pruebaToques, atras: L.pasoIndice > 0,
+      avisoTipo: S.avisoTipo, oida: S.ultimaOida || '', solo: !pruebaToques, atras: L.pasoIndice > 0, repite: s.repite || null,
       titulo, progreso, musica: sonido.musica, mic: S.mic, fase: s.fase, consigna, notasPenta: vis,
       penta: { barras, luz }, dedo, textoMano: 'Ahora:', teclaOn, capa, avatar: S.progreso.avatar ?? 0,
       // teclado real (61 teclas); en la mini clase, zoom alrededor de la nota y manito sobre la tecla
@@ -540,6 +541,7 @@ export function crearApp(env) {
   function siguientePaso() {
     const s = S.sesion, L = s.leccion;
     s.capa = null;
+    s.repite = null;
     if (!L.siguientePaso()) return irPremio();
     s.fase = faseInicial(L.paso);
     s.ritmo = null;
@@ -552,6 +554,7 @@ export function crearApp(env) {
     pararRitmo();
     if (!(anterior && s.leccion.pasoAnterior())) s.leccion.repetirPaso();
     s.capa = null;
+    s.repite = null;
     s.ritmo = null;
     s.fase = faseInicial(s.leccion.paso);
     render();
@@ -620,13 +623,24 @@ export function crearApp(env) {
       s.sigAcorde++;
     }
     refrescarRitmo();
-    if (r.terminado) return terminarRitmo();
+    if (r.terminado || (R.aciertos.size === 0 && R.perdidas.size >= 4)) return terminarRitmo(); // nadie está tocando: no sigue sola
     s.raf = cuadro(tick);
   }
   function terminarRitmo() {
     const s = S.sesion, L = s.leccion, i = L.pasoIndice;
     pararRitmo();
     const pz = s.ritmo.puntaje();
+    // Sin tocar, o con menos de 6 de cada 10 notas a tiempo, el paso NO se aprueba ni se guarda: se repite.
+    if (pz.aciertos / pz.total < RITMO_MINIMO) {
+      anotar('ritmo-repite', { aciertos: pz.aciertos, total: pz.total });
+      s.ritmo = null;
+      s.fase = 'listo';
+      s.repite = { aciertos: pz.aciertos, total: pz.total };
+      render();
+      esperarMic();
+      return;
+    }
+    s.repite = null;
     // Leccion no tiene método para cerrar un paso en modo al ritmo: se marca con su estado público.
     L.completados[i] = true;
     L.errores[i] = erroresDeRitmo(pz);

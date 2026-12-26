@@ -313,3 +313,13 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
   .v-sinc .medidor-sinc{height:8px}
   .v-sinc .ayuda-sinc{padding:3px 12px}
 }
+@media (orientation:landscape){
+  /* la orden manda: grande, en un solo renglón, y la ayuda cabe al lado sin empujar el teclado */
+  .v-leccion.solo .consigna{font-size:max(22px,calc(var(--u)*3.4))}
+  .v-leccion.solo .consigna small{font-size:.55em}
+  .v-leccion.solo .barra-sup{flex-wrap:nowrap}
+  .v-leccion.solo .barra-sup:has(.oida:not(:empty)) .prog,.v-leccion.solo .barra-sup:has(.oida:not(:empty)) .consigna small{display:none}
+  .v-leccion.solo .barra-sup:has(.oida:not(:empty)) .consigna{flex:0 0 auto}
+  .v-leccion.solo .oida{order:0;flex:0 1 auto;margin-right:auto;font-size:max(13px,calc(var(--u)*2));line-height:1.15}
+  .v-leccion.solo .barra-sup .pill{order:20}
+}
