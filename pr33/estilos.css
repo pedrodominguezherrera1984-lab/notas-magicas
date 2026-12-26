@@ -363,6 +363,8 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 @media (orientation:landscape){
   .v-leccion.solo .consigna,.v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:clamp(18px,5.6cqh,30px)}
   .v-leccion .barra-sup{flex-wrap:nowrap}
+  .v-leccion.solo .titulo-l{display:none}
+  .v-leccion.solo .consigna{order:0;flex:1 1 0;min-width:0}
 }
 @media (orientation:portrait){
   .teclado{height:clamp(150px,40cqh,460px)}

@@ -342,7 +342,7 @@ export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', avis
 }
 
 // d: { titulo, progreso:{n,total,txt}, musica, mic, fase, consigna, notasPenta, penta:{barras}, dedo, manos, ayuda,
-//      teclaOn, teclado:{oida,zona}, oida, capa:'mic'|'aviso'|'fin'|null, fin:{estrellas}, demo:{p,dedo,escena}, viaje:{pulsos,total,pos}, ritmo:{tempo}, animar }
+//      teclaOn, teclado:{bien,mal,otra}, guia, capa:'mic'|'aviso'|'fin'|null, fin:{estrellas}, demo:{p,dedo,escena}, viaje:{pulsos,total,pos}, ritmo:{tempo}, animar }
 const CHULO = '<div class="capa capa-chulo"><div class="chulo" aria-label="¡bien!">✓</div></div>';
 export function vistaLeccion(d) {
   const pct = Math.round((100 * d.progreso.n) / Math.max(1, d.progreso.total));
