@@ -323,3 +323,22 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
   .v-leccion.solo .oida{order:0;flex:0 1 auto;margin-right:auto;font-size:max(13px,calc(var(--u)*2));line-height:1.15}
   .v-leccion.solo .barra-sup .pill{order:20}
 }
+/* ritmo: la tecla que brilla nunca se oscurece y la orden cabe entera */
+.capa-listo{background:transparent;pointer-events:none}.capa-listo .tarjeta-capa{pointer-events:auto;box-shadow:0 6px 24px rgba(30,15,50,.45)}
+.v-leccion.solo.fase-listo .consigna small,.v-leccion.solo.fase-ritmo .consigna small{display:none}
+.v-leccion.solo .cuenta{color:#3b1d5e;text-shadow:0 0 4px #fff,0 0 8px #fff,0 0 14px #fff}
+/* el nombre de la nota se lee también en amarillo */
+.v-sinc .consigna-sinc b,.v-sinc .oida b,.v-sinc .ayuda-sinc b{text-shadow:1px 0 #3b1d5e,-1px 0 #3b1d5e,0 1px #3b1d5e,0 -1px #3b1d5e}
+@media (orientation:landscape){
+  .v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:max(18px,calc(var(--u)*2.4));white-space:nowrap}
+}
+@media (orientation:landscape) and (max-height:330px){
+  .capa-listo .ico{display:none}.capa-listo{place-items:start center;padding-top:62px}
+}
+@media (orientation:portrait){
+  .v-leccion.solo.fase-listo .prog,.v-leccion.solo.fase-ritmo .prog{display:none}
+  .v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:28px;white-space:nowrap}
+  .v-leccion.solo .barra-sup .pill{padding-inline:12px}
+  .v-sinc .barra-sup{flex-wrap:nowrap}.v-sinc .barra-sup .titulo{font-size:17px;white-space:nowrap}
+}
+@media (orientation:portrait){.candado{left:auto;bottom:auto;right:12px;top:76px}}
