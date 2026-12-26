@@ -25,7 +25,10 @@ const MUDO_TRAS_SONIDO_MS = 450; // el micrófono ignora lo que suena la propia 
 const DEMORA_OIDO_MS = 270; // el oído avisa unos 270 ms después del golpe (medido con el sonido real)
 const MUDO_TRAS_TECLA_MS = 700;
 const MUDO_TRAS_VOZ_MS = 600;  // lo último que dijo o tocó la app se apaga antes de empezar a escuchar
-const SONO_MS = 600;            // lo que dura en gris la tecla oída
+const SONO_MS = 500;            // lo que dura en rojo la tecla equivocada
+const REPITE_MS = 1000;         // la nota recién acertada que vuelve a oírse (rebote del dedo o eco) no es un error
+const CELEBRA_MS = 1000;        // el chulo se queda un instante sobre el paso siguiente, sin estorbar
+const SIGUE_MS = 120;           // del último acierto a la primera tecla del paso siguiente
 const AVISO_MS = 2800;
 const ENTRADA_PULSOS = 4;      // pulsos antes de la primera nota en los pasos con luz
 
@@ -133,27 +136,29 @@ export function crearApp(env) {
   // ---------- utilidades DOM ----------
   const $ = (sel) => (raiz.querySelector ? raiz.querySelector(sel) : null);
   function pinta(sel, html) { const el = $(sel); if (el) el.innerHTML = html; }
-  // La tecla que se oyó: verde si acertó, coral si fue otra. Se apaga sola, también si la pantalla se redibuja; nunca dos a la vez
-  // y nunca encima de la tecla pedida (esa no se apaga por nada).
+  // La tecla equivocada que se oyó, en rojo un instante. Se apaga sola, también si la pantalla se redibuja; nunca encima de la pedida.
+  // La acertada no se marca en el teclado: se apaga y en el mismo cuadro se enciende la siguiente (el acierto se ve en el pentagrama).
   let sono = null;
   function apagarSono() {
     const el = sono && $(`[data-tecla="${sono.p}"]`);
-    if (el && el.classList) el.classList.remove(sono.k);
+    if (el && el.classList) el.classList.remove('mal');
     sono = null;
   }
-  function marcarSono(p, k) {
+  function marcarMal(p) {
     apagarSono();
     if (p === notaEsperadaAhora()) return;
-    const yo = sono = { p, k };
+    const yo = sono = { p };
     const el = $(`[data-tecla="${p}"]`);
-    if (el && el.classList) el.classList.add(k);
+    if (el && el.classList) el.classList.add('mal');
     programar(() => { if (sono === yo) apagarSono(); }, SONO_MS);
   }
   // Los avisos («Oí Mi. Busca Sol») también se van solos.
-  let aviso = 0, avisoTxt = '';
+  // Cada aviso es de una nota: si la nota que toca cambia, ya no se muestra.
+  let aviso = 0, avisoTxt = '', avisoDe = '';
+  const notaDe = () => { const o = objetivo(); return o ? `${S.sesion.leccion.pasoIndice}:${o.i}` : ''; };
   function avisar(html) {
     const o = $('#oida-lec'), yo = ++aviso;
-    avisoTxt = html;
+    avisoTxt = html; avisoDe = notaDe();
     if (o) o.innerHTML = html;
     if (html) programar(() => { const e = $('#oida-lec'); if (yo !== aviso) return; avisoTxt = ''; if (e) e.innerHTML = ''; }, AVISO_MS);
   }
@@ -204,6 +209,12 @@ export function crearApp(env) {
   function mudo(ms) { S.micMudoHasta = Math.max(S.micMudoHasta, ahora() + ms); }
 
   // ---------- render ----------
+  // Llegó una versión nueva: se recarga en la pantalla de inicio, nunca a mitad de una clase.
+  let recargar = null;
+  function hayVersion(v, f) {
+    if (String(v) === String(env.version)) return;
+    if (S.vista === 'castillo') f(); else recargar = f;
+  }
   function render() {
     controlarMic();
     let html = '';
@@ -213,8 +224,9 @@ export function crearApp(env) {
     else if (S.vista === 'castillo') {
       html = ui.vistaCastillo({
         estrellas: totalEstrellas(), avatar: S.progreso.avatar ?? 0, mic: S.mic,
-        aviso: S.aviso, avisoTipo: S.avisoTipo, noGuarda: S.noGuarda,
+        aviso: S.aviso, avisoTipo: S.avisoTipo, noGuarda: S.noGuarda, version: env.version || '',
       });
+      if (recargar) { const f = recargar; recargar = null; f(); }
     }
     else if (S.vista === 'leccion') html = ui.vistaLeccion(datosLeccion());
     else if (S.vista === 'premio') html = ui.vistaPremio(S.premio);
@@ -330,6 +342,7 @@ export function crearApp(env) {
       espera: esperada || undefined, paso: donde(),
     });
     if (S.vista === 'sincronizar') return oirSinc(p);
+    if (S.vista === 'leccion' && rebote(p)) return;
     if (S.vista === 'leccion') {
       avisar(!esperada || S.sesion?.fase === 'ritmo' || pAMidi(esperada) === ev.midi ? '' : otraOctava(p, esperada) ? textoOctava(p, esperada) : `Oí ${ui.nombreNotaColor(p)}. Busca ${ui.nombreNotaColor(esperada)}`);
     }
@@ -341,7 +354,7 @@ export function crearApp(env) {
     }
     // al ritmo: la primera nota, tocada en el piano, arranca la cuenta
     if (S.vista === 'leccion' && S.sesion?.fase === 'listo' && solo() && !S.sesion.capa && !S.aviso) { if (esperada && pAMidi(esperada) === ev.midi) empezarRitmo(); return; }
-    entrada(p);
+    entrada(p, ev.desde);
   }
   // Misma nota en otra octava: se dice claro cuál buscar.
   function otraOctava(p, meta) { const a = pAMidi(p), b = pAMidi(meta); return a != null && b != null && a !== b && (a - b) % 12 === 0; }
@@ -507,8 +520,8 @@ export function crearApp(env) {
       titulo, progreso, musica: sonido.musica, mic: S.mic, fase: s.fase, consigna, notasPenta: vis,
       penta: { barras }, dedo: obj?.dedo ?? null, teclaOn: obj?.p ?? null, capa, demo, viaje, guia: !enClase(s),
       arrancaSola: arrancaSola(s), primera: notas[0].p, entra: s.entra,
-      teclado: { bien: sono?.k === 'bien' ? sono.p : '', mal: sono?.k === 'mal' ? sono.p : '', otra: !!obj && obj.i > 0 && notas[obj.i - 1].p === obj.p && hecho(obj.i - 1) }, aviso: avisoTxt,
-      fin: { estrellas: L.estrellasPaso(L.pasoIndice) }, ritmo: { vel: velocidad(), min: VEL.min, max: VEL.max },
+      teclado: { mal: sono ? sono.p : '', otra: !!obj && obj.i > 0 && notas[obj.i - 1].p === obj.p && hecho(obj.i - 1) }, aviso: avisoDe === notaDe() ? avisoTxt : '',
+      fin: { estrellas: L.estrellasPaso(L.pasoIndice) }, chulo: (s.chulo || 0) > ahora(), ritmo: { vel: velocidad(), min: VEL.min, max: VEL.max },
       animar: !reducido,
     };
   }
@@ -521,27 +534,34 @@ export function crearApp(env) {
 
   const demoraOido = () => (pruebaToques ? 0 : DEMORA_OIDO_MS);
   // Una nota llegó (del micrófono o de la pantalla).
-  function entrada(p) {
+  function entrada(p, hace = demoraOido()) { // hace: milisegundos desde el golpe
     const s = S.sesion;
     if (!s || S.vista !== 'leccion' || s.capa || S.aviso) return;
     if (s.fase === 'tocar') {
       const L = s.leccion, i = L.notaIndice, notas = L.paso.notas;
+      if (rebote(p)) return;
       const res = L.tocar(p);
       if (res.ok) {
+        s.ultima = { p, t: ahora() }; s.chulo = 0; apagarSono();
         // Entre nota y nota la app se queda callada: así oye dos teclas iguales seguidas y no se oye a sí misma.
         if (res.pasoTerminado) { sonido.ding(); if (S.mic !== 'escuchando') sonido.acorde(acordePara(notas, i), 0.9); mudo(MUDO_TRAS_SONIDO_MS); terminarPaso(); }
-        else { render(); marcarSono(p, 'bien'); esperarMic(); }
+        else { render(); esperarMic(); }
       } else {
-        marcarSono(p, 'mal'); // error contado por Leccion; sin sonido feo
+        marcarMal(p); // error contado por Leccion; sin sonido feo
       }
     } else if (s.fase === 'ritmo' && s.ritmo) {
-      const r = s.ritmo.tocar(p, ahora() - demoraOido()); // el golpe fue antes del aviso
-      if (r.ok) { refrescarRitmo(true); marcarSono(p, 'bien'); }
-      else if (s.ritmo.notas[(objetivo()?.i ?? s.ritmo.notas.length) - 1]?.p !== p) marcarSono(p, 'mal'); // la nota que acaba de pasar no es otra tecla: solo llegó tarde
+      const r = s.ritmo.tocar(p, ahora() - hace); // el golpe fue antes del aviso
+      if (r.ok) { apagarSono(); refrescarRitmo(true); }
+      else if (s.ritmo.notas[(objetivo()?.i ?? s.ritmo.notas.length) - 1]?.p !== p) marcarMal(p); // la nota que acaba de pasar no es otra tecla: solo llegó tarde
       esperarMic();
     }
   }
 
+  // La nota recién acertada que vuelve a oírse enseguida, cuando ya se pide otra: rebote o eco, no un error.
+  function rebote(p) {
+    const s = S.sesion, u = s && s.ultima;
+    return !!u && s.fase === 'tocar' && u.p === p && notaEsperadaAhora() !== p && ahora() - u.t < REPITE_MS;
+  }
   function guardarPaso(i) {
     const s = S.sesion, L = s.leccion;
     const est = L.estrellasPaso(i);
@@ -567,8 +587,15 @@ export function crearApp(env) {
     s.fase = 'fin';
     s.capa = 'fin';
     render();
-    const paso = L.pasoIndice;
-    avanzaSolo(() => S.sesion === s && s.fase === 'fin' && L.pasoIndice === paso && S.vista === 'leccion', siguientePaso, 1300);
+    const paso = L.pasoIndice, sig = L.pasos[paso + 1];
+    // La primera tecla del paso siguiente se enciende casi enseguida; el chulo sigue un instante encima, sin tapar nada.
+    // Si lo que sigue es la explicación de una nota nueva, primero termina la celebración.
+    avanzaSolo(() => S.sesion === s && s.fase === 'fin' && L.pasoIndice === paso && S.vista === 'leccion', () => {
+      if (!sig || faseInicial(sig) === 'intro') return siguientePaso();
+      s.chulo = ahora() + CELEBRA_MS;
+      siguientePaso(true);
+      programar(() => { if (S.sesion === s && s.chulo && ahora() >= s.chulo) { s.chulo = 0; const c = $('.capa-chulo'); if (c && c.remove) c.remove(); } }, CELEBRA_MS);
+    }, sig && faseInicial(sig) !== 'intro' ? SIGUE_MS : CELEBRA_MS);
   }
 
   function irPremio() {
@@ -589,12 +616,12 @@ export function crearApp(env) {
     render();
   }
 
-  function siguientePaso() {
+  function siguientePaso(sigueSonando = false) {
     const s = S.sesion, L = s.leccion;
     s.capa = null;
     s.repite = null;
     if (!L.siguientePaso()) return irPremio();
-    entrarPaso();
+    entrarPaso(sigueSonando === true);
   }
 
   function repetirPaso(anterior = false) {
@@ -605,9 +632,11 @@ export function crearApp(env) {
     s.repite = null;
     entrarPaso();
   }
-  function entrarPaso() {
-    const s = S.sesion;
-    callarTodo(); sonido.silenciar();
+  function entrarPaso(sigueSonando = false) {
+    const s = S.sesion, mudoHasta = S.micMudoHasta;
+    callarTodo();
+    if (sigueSonando) S.micMudoHasta = mudoHasta; else sonido.silenciar(); // la campanita termina, y el micrófono no la oye
+    s.ultima = null;
     s.ritmo = null; s.entra = true;
     s.fase = faseInicial(s.leccion.paso);
     apagarSono(); avisoTxt = '';
@@ -746,7 +775,7 @@ export function crearApp(env) {
   function datosSinc() {
     const z = S.sinc;
     return {
-      objetivos: z.objetivos, hechos: z.hechos, oida: z.oida, ayuda: z.ayuda, mic: S.mic, bien: sono?.k === 'bien' ? sono.p : '', mal: sono?.k === 'mal' ? sono.p : '', oidaMidi: pAMidi(z.oida), metaMidi: pAMidi(z.objetivos[z.hechos]),
+      objetivos: z.objetivos, hechos: z.hechos, oida: z.oida, ayuda: z.ayuda, mic: S.mic, mal: sono ? sono.p : '', oidaMidi: pAMidi(z.oida), metaMidi: pAMidi(z.objetivos[z.hechos]),
       listo: z.objetivos.length > 0 && z.hechos >= z.objetivos.length, rapida: z.objetivos.length === 1,
       aviso: S.aviso === 'mic' ? S.avisoTipo : null,
     };
@@ -812,7 +841,7 @@ export function crearApp(env) {
       anotar('sinc-otra', { oida: p, espera: meta });
     }
     render();
-    marcarSono(p, pAMidi(p) === pAMidi(meta) ? 'bien' : 'mal');
+    if (pAMidi(p) !== pAMidi(meta)) marcarMal(p); else apagarSono();
     esperarMic();
   }
   async function copiarEnlace() {
@@ -1019,7 +1048,7 @@ export function crearApp(env) {
       if (S.sesion && S.sesion.fase === 'ritmo') { S.sesion.fase = 'listo'; S.sesion.ritmo = null; }
       render();
     },
-    iniciarSesion, pedirMic,
+    iniciarSesion, pedirMic, hayVersion,
     // Al volver a la pantalla: pide otra vez la pantalla encendida y, si escuchaba, re-enciende el micrófono.
     reanudar() {
       anotar('visible', { en: donde() });
@@ -1053,8 +1082,9 @@ if (typeof document !== 'undefined' && document.getElementById('app')) {
   const scr = typeof screen !== 'undefined' ? screen : {};
   const info = { ua: nav.userAgent || '', pantalla: `${scr.width}x${scr.height}`, ventana: `${window.innerWidth}x${window.innerHeight}`, enMarco, navegacion };
   const enAppClaude = /\bClaude\//i.test(nav.userAgent || '') || /Claude-?App/i.test(nav.userAgent || '');
+  const version = document.documentElement.dataset.version || '';
   const app = crearApp({
-    raiz, storage, reducido, sesion, info, enAppClaude, paginaPropia: !enMarco && !enAppClaude, enlace: enMarco ? ENLACE_PRUEBA : location.href.split('#')[0], portapapeles: nav.clipboard || null,
+    version, raiz, storage, reducido, sesion, info, enAppClaude, paginaPropia: !enMarco && !enAppClaude, enlace: enMarco ? ENLACE_PRUEBA : location.href.split('#')[0], portapapeles: nav.clipboard || null,
     wakeLock: nav.wakeLock || null, permisos: nav.permissions || null, ahoraAbs: () => Date.now(),
     ahora: () => performance.now(),
     cuadro: (f) => requestAnimationFrame(f),
@@ -1068,6 +1098,10 @@ if (typeof document !== 'undefined' && document.getElementById('app')) {
   window.addEventListener('unhandledrejection', (ev) => app.anotar('error-promesa', { msg: String((ev.reason && (ev.reason.name || ev.reason.message)) || ev.reason || '') }));
   // Versión instalable: solo fuera de un marco y con https o localhost (en claude.ai no se registra).
   if (debeRegistrarSW({ enMarco, protocolo: location.protocol, host: location.hostname, hayServiceWorker: !!nav.serviceWorker })) {
-    nav.serviceWorker.register('sw.js').then(() => app.anotar('sw-registrado'), (e) => app.anotar('sw-error', { error: e && e.name }));
+    nav.serviceWorker.addEventListener('message', (ev) => { if (ev.data && ev.data.version) app.hayVersion(ev.data.version, () => location.reload()); });
+    nav.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      app.anotar('sw-registrado', { version });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => null); }); // la app instalada puede quedar abierta días
+    }, (e) => app.anotar('sw-error', { error: e && e.name }));
   }
 }
