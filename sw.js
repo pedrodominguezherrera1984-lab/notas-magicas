@@ -1,7 +1,7 @@
 // Notas Mágicas · service worker de la versión instalable (sin internet).
 // Solo se registra en una página propia con https (o localhost), nunca dentro de claude.ai (ver js/app.js).
 // Al cambiar archivos de la app: añadirlos aquí y subir VERSION (la prueba pruebas/instalable.test.mjs revisa la lista).
-const VERSION = 'nm-v14';
+const VERSION = 'nm-v15';
 const ARCHIVOS = [
   './',
   'index.html',

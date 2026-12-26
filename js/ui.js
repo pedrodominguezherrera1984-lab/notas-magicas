@@ -101,16 +101,20 @@ function figura(x, p, dur, f) {
 // Clave de sol: contorno de la fuente musical abierta Bravura (SIL OFL 1.1, Steinberg). Origen en la línea de Sol.
 const CLAVE_SOL = (cx) => `<path class="clave" transform="translate(${cx} 150)" fill="#111015" fill-rule="evenodd" d="M37.6 -41.5C37.4 -42.7 37.6 -42.8 38.2 -43.4C49.0 -53.5 57.2 -66.2 57.2 -81.5C57.2 -90.2 54.8 -98.8 50.7 -104.8C49.2 -107.0 46.6 -109.8 45.5 -109.8C44.1 -109.8 41.0 -107.2 39.0 -105.0C31.6 -96.8 29.2 -84.3 29.2 -73.9C29.2 -68.1 29.9 -61.6 30.6 -57.5C30.8 -56.3 30.9 -56.1 29.7 -55.1C15.3 -43.2 0.0 -28.9 0.0 -8.7C0.0 8.7 11.9 25.2 36.4 25.2C38.7 25.2 41.3 25.0 43.3 24.6C44.4 24.4 44.6 24.3 44.8 25.5C46.0 32.2 47.5 40.9 47.5 45.6C47.5 60.4 37.5 62.2 31.6 62.2C26.2 62.2 23.6 60.6 23.6 59.3C23.6 58.6 24.5 58.3 26.8 57.6C29.9 56.7 33.5 54.0 33.5 48.2C33.5 42.7 30.0 38.0 23.9 38.0C17.2 38.0 13.2 43.3 13.2 49.5C13.2 56.0 17.1 65.8 32.2 65.8C38.9 65.8 51.9 62.8 51.9 45.8C51.9 40.1 50.1 30.6 49.0 24.4C48.8 23.2 48.9 23.3 50.3 22.7C60.4 18.7 67.1 10.2 67.1 -1.1C67.1 -13.9 57.7 -25.2 43.0 -25.2C40.4 -25.2 40.4 -25.2 40.1 -27.0ZM47.0 -94.3C50.3 -94.3 53.0 -91.6 53.0 -86.1C53.0 -75.0 43.5 -66.0 35.6 -59.1C34.9 -58.5 34.5 -58.6 34.3 -59.9C33.9 -62.5 33.7 -65.9 33.7 -69.1C33.7 -84.7 40.9 -94.3 47.0 -94.3ZM36.1 -26.2C36.4 -24.3 36.4 -24.4 34.6 -23.8C25.8 -20.8 20.1 -12.9 20.1 -4.4C20.1 4.6 24.8 11.0 31.6 13.3C32.4 13.6 33.6 13.9 34.3 13.9C35.1 13.9 35.5 13.4 35.5 12.8C35.5 12.1 34.7 11.8 34.0 11.5C29.8 9.7 26.8 5.4 26.8 0.8C26.8 -4.9 30.7 -9.2 36.8 -10.9C38.4 -11.3 38.6 -11.2 38.8 -10.1L43.8 19.7C44.0 20.8 43.9 20.8 42.4 21.1C40.8 21.4 38.8 21.6 36.8 21.6C19.3 21.6 8.0 11.9 8.0 -2.0C8.0 -7.9 9.0 -15.8 17.3 -25.2C23.3 -31.9 27.9 -35.6 32.6 -39.4C33.6 -40.2 33.8 -40.1 34.0 -39.0ZM43.0 -10.3C42.8 -11.5 42.9 -11.8 44.1 -11.7C52.2 -11.0 58.9 -4.2 58.9 4.6C58.9 10.9 55.1 16.0 49.5 18.8C48.3 19.4 48.1 19.4 47.9 18.2Z"/>`;
 
+// La manito con el dedo que toca, y el número pequeño de las demás notas.
+const globo = (x, p, dedo) => `<g class="globo" data-dedo="${dedo}" transform="translate(${x - 26} ${puntaGlobo(p) - 55})"><rect width="52" height="48" rx="7" fill="#4a1c55"/><path d="M19 47 L26 55 L33 47Z" fill="#4a1c55"/><g transform="translate(4 -1) scale(.44)">${manoIcono(dedo)}</g></g>`;
+const numeroDedo = (x, p, dedo) => (dedo ? `<text class="num-dedo" x="${x}" y="${Math.min(64, pasoPenta(p) < 4 ? 64 : 175 - 12.5 * pasoPenta(p) - PENTA.ry - 8)}" text-anchor="middle" font-size="24" font-family="Nunito,system-ui" fill="${TINTA}">${dedo}</text>` : '');
+
 // notas: [{p, dur, st:'hecho'|'act'|'perdida'|'', dedo}]  o: {manos:[índices], guia, animar, barras:[índices], sinDedos}
 // Como el video: franja blanca con las 5 líneas de lado a lado, notas negras que se ponen turquesa al acertar, el cuadro
-// con la manito donde cambia el dedo (o.manos) y, si no hay manito, el número la primera vez que aparece un dedo.
-// o.guia (solo canciones, que no pasan por las lecciones): marca la nota que toca con su manito y su nombre.
+// con la manito sobre la nota que toca (st 'act') y el número del dedo en todas las demás.
+// o.guia (canciones): además escribe el nombre de la nota que toca.
 export function pent(notas, o = {}) {
   const { W, xs } = layoutPenta(notas.length, o);
-  const y0 = 75, { rx } = PENTA, conMano = (n, i) => !!n.dedo && (o.guia ? n.st === 'act' : (o.manos || []).includes(i));
+  const y0 = 75, { rx } = PENTA, conMano = (n) => !!n.dedo && n.st === 'act';
   const alto = o.guia ? PENTA.abajo : 222;
   let arriba = 24;
-  notas.forEach((n, i) => { if (conMano(n, i)) arriba = Math.min(arriba, puntaGlobo(n.p) - 57); });
+  notas.forEach((n) => { if (n.dedo) arriba = Math.min(arriba, puntaGlobo(n.p) - 57); });
   // Alineado a la izquierda; la franja y las líneas siguen hasta el borde de la banda (el resto se recorta).
   let s = `<svg viewBox="0 ${arriba} ${W} ${alto - arriba}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">`;
   s += `<rect class="franja" x="-2400" y="${y0}" width="${W + 4800}" height="100" fill="#fff"/>${LINEAS(-2400, W + 2400)}${CLAVE_SOL(26)}`;
@@ -119,7 +123,6 @@ export function pent(notas, o = {}) {
     const x = (xs[i - 1] + xs[i]) / 2;
     s += `<line class="compas" x1="${x}" x2="${x}" y1="${y0}" y2="${y0 + 100}" stroke="#8b8496" stroke-width="1.6"/>`;
   });
-  const vistos = new Set();
   notas.forEach((n, i) => {
     const { p, st, dedo, dur } = n, x = xs[i], y = 175 - 12.5 * pasoPenta(p);
     const f = st === 'hecho' ? TURQUESA : st === 'perdida' ? '#b4abc4' : TINTA;
@@ -128,12 +131,8 @@ export function pent(notas, o = {}) {
     s += figura(x, p, dur, f);
     if (/^[A-G]#/.test(p)) s += `<text x="${x - rx - 27}" y="${y + 10}" font-size="30" font-weight="900" fill="${f}">♯</text>`;
     else if (/^[A-G]b/.test(p)) s += `<text x="${x - rx - 25}" y="${y + 8}" font-size="30" font-weight="900" fill="${f}">♭</text>`;
-    if (conMano(n, i)) {
-      const punta = puntaGlobo(p);
-      s += `<g class="globo" transform="translate(${x - 26} ${punta - 55})"><rect width="52" height="48" rx="7" fill="#4a1c55"/><path d="M19 47 L26 55 L33 47Z" fill="#4a1c55"/><g transform="translate(4 -1) scale(.44)">${manoIcono(dedo)}</g></g>`;
-    } else if (dedo && !o.sinDedos && !o.guia && !vistos.has(dedo)) s += `<text class="num-dedo" x="${x}" y="64" text-anchor="middle" font-size="24" font-family="Nunito,system-ui" fill="${TINTA}">${dedo}</text>`;
+    s += conMano(n) ? globo(x, p, dedo) : numeroDedo(x, p, dedo);
     if (o.guia && st === 'act') s += `<text class="nombre-nota" x="${x}" y="${PENTA.nombreY}" text-anchor="middle" font-size="${PENTA.nombreFont}" font-weight="900" font-family="Nunito,system-ui" fill="#fff">${nombreNota(p)}</text>`;
-    if (dedo) vistos.add(dedo);
     s += '</g>';
   });
   return s + '</svg>';
@@ -144,7 +143,8 @@ export const VIAJE = { barra: 205, pulso: 80, ancho: 520 };
 // notas: [{p, dur, st, dedo}]; pulsos: en qué pulso cae cada nota; total: pulsos de la pieza; pos: pulso que está en la barra (negativo = entrada).
 export function pentViaje(notas, { pulsos, total, pos = 0 }) {
   const y0 = 75, tinta = TINTA, { barra, pulso, ancho } = VIAJE;
-  let s = `<svg viewBox="0 24 ${ancho} 198" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><defs>
+  const arriba = Math.min(24, ...notas.map((n) => puntaGlobo(n.p) - 57)); // sitio fijo para la manito
+  let s = `<svg viewBox="0 ${arriba} ${ancho} ${222 - arriba}" preserveAspectRatio="xMinYMid meet" aria-hidden="true"><defs>
   <linearGradient id="gluz"><stop offset="0" stop-color="#5ff5ea" stop-opacity="0"/><stop offset=".75" stop-color="#5ff5ea" stop-opacity=".75"/><stop offset="1" stop-color="#c9fffb"/></linearGradient>
   <linearGradient id="gsale" gradientUnits="userSpaceOnUse" x1="90" x2="${barra}"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient>
   <mask id="msale" maskUnits="userSpaceOnUse" x="0" y="-60" width="4000" height="400"><rect x="0" y="-60" width="${barra}" height="400" fill="url(#gsale)"/><rect x="${barra}" y="-60" width="3850" height="400" fill="#fff"/></mask></defs>`;
@@ -154,12 +154,10 @@ export function pentViaje(notas, { pulsos, total, pos = 0 }) {
   for (let c = 0; c < total; c += 4) if (c) s += `<line x1="${c * pulso - pulso * 0.4}" x2="${c * pulso - pulso * 0.4}" y1="${y0}" y2="${y0 + 100}" stroke="#7d7590" stroke-width="2"/>`;
   const fin = total * pulso - pulso * 0.3;
   s += `<line x1="${fin}" x2="${fin}" y1="${y0}" y2="${y0 + 100}" stroke="${tinta}" stroke-width="2"/><rect x="${fin + 6}" y="${y0}" width="6" height="100" fill="${tinta}"/>`;
-  let antes = null;
   notas.forEach(({ p, st, dedo, dur }, i) => {
     const x = pulsos[i] * pulso;
     s += `<g class="cabeza${st ? ' ' + st : ''}" data-x="${x}">${figura(x, p, dur, st === 'hecho' ? TURQUESA : st === 'perdida' ? '#b4abc4' : tinta)}</g>`;
-    if (dedo && dedo !== antes) s += `<text class="num-dedo" x="${x}" y="64" text-anchor="middle" font-size="24" font-family="Nunito,system-ui" fill="${tinta}">${dedo}</text>`;
-    antes = dedo;
+    s += st === 'act' && dedo ? globo(x, p, dedo) : numeroDedo(x, p, dedo);
   });
   return s + '</g></g></svg>';
 }
@@ -197,7 +195,8 @@ export function pagina(n, idx, max = 10) {
 // ---------- teclado real (61 teclas, MIDI 36 = Do2 … 96 = Do7) ----------
 // Se dibujan las 61 con las proporciones de un piano de verdad (negras: 62 % de largo y 60 % de ancho), siempre completo,
 // de borde a borde (así ella ubica la tecla en el suyo). Solo la presentación de una nota nueva se acerca (--vis en estilos.css).
-// El Do central siempre va en morado con su nombre. Tecla pedida en turquesa con su nombre en un globo; la que oyó la app, en gris un instante.
+// El Do central siempre va en morado con su nombre. Tecla pedida en turquesa con su nombre en un globo y una luz
+// que le recorre el borde (.aro, vuelve a empezar en cada nota). La acertada, verde un instante; la equivocada, coral un instante.
 export const TECLADO = { desde: 36, hasta: 96, anchoNegra: 0.6, altoNegra: 62 };
 export const TURQUESA = '#14c4b8';
 const ES_NEGRA = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
@@ -205,11 +204,11 @@ const ES_NEGRA = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
 const CORRE_NEGRA = { 1: -0.1, 3: 0.1, 6: -0.12, 8: 0, 10: 0.12 };
 const pct = (x) => `${(+x).toFixed(3)}%`;
 
-// on: nota pedida ('C4'); o: { oida, demo: { p, dedo } }.
+// on: nota pedida ('C4'); o: { bien, mal: teclas recién oídas, otra: la pedida es la misma que acaba de tocar, demo: { p, dedo } }.
 export function teclado(on, dedo = null, o = {}) {
   o = o || {};
   const { desde, hasta } = TECLADO;
-  const onM = on ? pAMidi(on) : null, oidaM = o.oida ? pAMidi(o.oida) : null;
+  const onM = on ? pAMidi(on) : null, bienM = o.bien ? pAMidi(o.bien) : null, malM = o.mal ? pAMidi(o.mal) : null;
   const blancas = [];
   for (let m = desde; m <= hasta; m++) if (!ES_NEGRA[m % 12]) blancas.push(m);
   const nb = blancas.length, ancho = 100 / nb;
@@ -218,7 +217,7 @@ export function teclado(on, dedo = null, o = {}) {
   const demoM = o.demo ? pAMidi(o.demo.p) : null;
   const foco = centro(demoM ?? 60) + ancho; // centro del acercamiento (un poco a la derecha: ahí va la mano)
   const antes = demoM != null && demoM !== 60 ? blancas[idxBlanca.get(demoM) - 1] : null; // la vecina ya aprendida
-  const marca = (m) => (m === onM ? ' on' : m === oidaM ? ' sono' : '') + (m === 60 ? ' do4' : '') + (m === demoM ? ' nueva' : '') + (m === antes ? ' vecina' : '') + (demoM != null && (m === 61 || m === 63) ? ' juntas' : '');
+  const marca = (m) => (m === onM ? ' on' : m === bienM ? ' bien' : m === malM ? ' mal' : '') + (m === 60 ? ' do4' : '') + (m === demoM ? ' nueva' : '') + (m === antes ? ' vecina' : '') + (demoM != null && (m === 61 || m === 63) ? ' juntas' : '');
   let t = '';
   for (const [i, m] of blancas.entries()) {
     const p = midiAP(m);
@@ -230,6 +229,7 @@ export function teclado(on, dedo = null, o = {}) {
     const p = midiAP(m);
     t += `<div class="t-ng${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[p[0]]} sostenido" style="left:${pct(centro(m))};width:${pct(ancho * TECLADO.anchoNegra)}">${m === onM ? `<span class="nombre-tecla">${nombreNota(p)}</span>` : ''}</div>`;
   }
+  if (onM != null) t += `<div class="aro${o.otra ? ' otra' : ''}" style="left:${pct(centro(onM))};width:${pct(ES_NEGRA[onM % 12] ? ancho * TECLADO.anchoNegra : ancho)}${ES_NEGRA[onM % 12] ? ';height:60%' : ''}"><svg aria-hidden="true"><rect pathLength="100"/></svg></div>`;
   if (demoM != null) {
     // la mano mide 7 teclas de ancho; su primer dedo va en x = 1 tecla
     const pone = (x, h) => `<div class="pone" style="left:${pct(x)};width:${pct(7 * ancho)}">${h}</div>`;
@@ -319,7 +319,7 @@ export function vistaSincronizar(d) {
   }
   return `<section class="vista v-sinc"><div class="barra-sup"><button class="redondo" data-accion="castillo" aria-label="volver">✕</button><h1 class="titulo">${d.rapida ? '¿Me oyes? Una nota' : 'Escuchar tu teclado'}</h1>${micBoton(d.mic)}</div>
   <div class="sinc-cuerpo"><div class="chips-sinc">${chips}</div>${cuerpo}</div>
-  <div class="teclado" id="zona-teclado">${teclado(d.listo || d.mic !== 'escuchando' ? null : meta, null, { oida: d.marca })}</div>
+  <div class="teclado" id="zona-teclado">${teclado(d.listo || d.mic !== 'escuchando' ? null : meta, null, { bien: d.bien, mal: d.mal })}</div>
   ${d.aviso ? avisoMic(d.aviso) : ''}
 </section>`;
 }
@@ -342,7 +342,7 @@ export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', avis
 }
 
 // d: { titulo, progreso:{n,total,txt}, musica, mic, fase, consigna, notasPenta, penta:{barras}, dedo, manos, ayuda,
-//      teclaOn, teclado:{oida,zona}, oida, capa:'mic'|'aviso'|'fin'|null, fin:{estrellas}, demo:{p,dedo,escena}, viaje:{pulsos,total,pos}, ritmo:{tempo}, animar }
+//      teclaOn, teclado:{bien,mal,otra}, guia, capa:'mic'|'aviso'|'fin'|null, fin:{estrellas}, demo:{p,dedo,escena}, viaje:{pulsos,total,pos}, ritmo:{tempo}, animar }
 const CHULO = '<div class="capa capa-chulo"><div class="chulo" aria-label="¡bien!">✓</div></div>';
 export function vistaLeccion(d) {
   const pct = Math.round((100 * d.progreso.n) / Math.max(1, d.progreso.total));
@@ -359,9 +359,8 @@ export function vistaLeccion(d) {
   else if (d.fase === 'listo' && d.arrancaSola) capaH = '';
   else if (d.fase === 'listo') capaH = capa(`<div class="ico">🎶</div><p><b>${!d.repite ? 'Toca cada nota cuando llegue a la luz' : d.repite.aciertos ? `Tocaste ${d.repite.aciertos} de ${d.repite.total} a tiempo. ¡Vamos otra vez!` : 'No oí tu piano. ¡Vamos otra vez!'}</b></p>${d.solo && d.mic === 'escuchando' ? `<p class="arranca">Toca ${nombreNotaColor(d.primera || d.teclaOn)} para empezar</p>` : '<button class="btn btn-rosa btn-xl" data-accion="empezar">▶ ¡A tocar!</button>'}`, 'capa-listo');
   const tec = { ...(d.teclado || {}) };
-  if (tec.oida === undefined) tec.oida = d.oida || '';
   const penta = demo ? pentDemo(demo.p, demo.escena.pen) : d.viaje ? pentViaje(d.notasPenta, d.viaje)
-    : pent(d.notasPenta, { barras: d.penta.barras, animar: d.animar, manos: d.manos, guia: !d.manos, ...(d.manos ? { x0: 165, sep: 77 } : {}) });
+    : pent(d.notasPenta, { barras: d.penta.barras, animar: d.animar, guia: d.guia, ...(d.guia ? {} : { x0: 165, sep: 77 }) });
   return `<section class="vista v-leccion fase-${d.fase}${d.solo ? ' solo' : ''}">
   <div class="barra-sup">
     ${d.solo ? '<button class="redondo" data-accion="pausa" aria-label="pausa"><i class="ic-pausa"></i></button>' : '<button class="redondo" data-accion="salir" aria-label="salir">✕</button>'}
