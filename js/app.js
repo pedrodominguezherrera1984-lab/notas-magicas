@@ -219,7 +219,7 @@ export function crearApp(env) {
   function render() {
     controlarMic();
     let html = '';
-    if (S.vista === 'princesa') html = ui.vistaPrincesa({ grupo: S.grupo });
+    if (S.vista === 'princesa') html = ui.vistaPrincesa({ grupo: S.grupo, volver: S.progreso.avatar != null }); // desde el menú se puede volver sin escoger
     else if (S.vista === 'abrir-chrome') html = env.paginaPropia ? ui.vistaPermitirMic(S.ultimoErrorMic) : ui.vistaAbrirChrome({ enlace, copiado: S.copiado });
     else if (S.vista === 'sincronizar') html = ui.vistaSincronizar(datosSinc());
     else if (S.vista === 'castillo') {
@@ -1105,7 +1105,8 @@ if (typeof document !== 'undefined' && document.getElementById('app')) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) app.pausar(); else app.reanudar(); });
   window.notasMagicas = app;
   let atras = false;
-  const enInicio = () => ['castillo', 'princesa', 'abrir-chrome'].includes(app.estado.vista);
+  // escoger personaje es inicio solo la primera vez; si se llegó desde el menú, «atrás» vuelve al menú
+  const enInicio = () => ['castillo', 'abrir-chrome'].includes(app.estado.vista) || (app.estado.vista === 'princesa' && app.estado.progreso.avatar == null);
   document.addEventListener('click', () => { if (!atras) { try { history.pushState({ nm: 1 }, ''); atras = true; } catch { /* sigue */ } } }, true);
   window.addEventListener('popstate', () => {
     if (!atras) return;

@@ -288,10 +288,10 @@ export const AVISO_NO_GUARDA = 'Este navegador no está guardando; las canciones
 
 // ---------- pantallas ----------
 // Primero niña o niño; luego 4 princesas o 4 príncipes (js/personajes.js).
-export function vistaPrincesa({ grupo = null } = {}) {
+export function vistaPrincesa({ grupo = null, volver = false } = {}) {
   if (!grupo) {
     const ej = { nina: 'p2', nino: 'k1' };
-    return `<section class="vista v-princesa"><h1 class="titulo">¿Quién va a tocar hoy?</h1><div class="rejilla-grupos">${GRUPOS.map((g) => `<button class="tarjeta-princesa tarjeta-grupo" data-accion="grupo" data-g="${g.id}" aria-label="${esc(g.titulo)}"><span class="avatar">${personajeSVG(ej[g.id])}</span><b>${g.emoji} ${esc(g.titulo)}</b></button>`).join('')}</div></section>`;
+    return `<section class="vista v-princesa">${volver ? '<div class="barra-sup"><button class="redondo" data-accion="castillo" aria-label="volver">←</button><h1 class="titulo">¿Quién va a tocar hoy?</h1><span></span></div>' : '<h1 class="titulo">¿Quién va a tocar hoy?</h1>'}<div class="rejilla-grupos">${GRUPOS.map((g) => `<button class="tarjeta-princesa tarjeta-grupo" data-accion="grupo" data-g="${g.id}" aria-label="${esc(g.titulo)}"><span class="avatar">${personajeSVG(ej[g.id])}</span><b>${g.emoji} ${esc(g.titulo)}</b></button>`).join('')}</div></section>`;
   }
   const lista = PERSONAJES.filter((p) => p.grupo === grupo);
   return `<section class="vista v-princesa"><div class="barra-sup"><button class="redondo" data-accion="otro-grupo" aria-label="volver">←</button><h1 class="titulo">${grupo === 'nino' ? '¿Cuál príncipe eres?' : '¿Cuál princesa eres?'}</h1><span></span></div><div class="rejilla-princesas">${lista.map((p) => `<button class="tarjeta-princesa" data-accion="princesa" data-id="${p.id}" aria-label="${esc(p.nombre)}"><span class="avatar">${p.svg}</span><b>${esc(p.nombre)}</b></button>`).join('')}</div></section>`;
@@ -351,7 +351,7 @@ export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', avis
   return `<section class="vista v-castillo">
   <div class="barra-sup"><div class="pill"><span class="estrella">★</span> ${estrellas}</div>${micBoton(mic)}</div>
   <div class="castillo-cuerpo">
-    <div class="castillo-izq"><div class="globo-hola">¡Hola! ¿Tocamos?</div><div class="avatar grande-av">${personajeSVG(avatar)}</div></div>
+    <div class="castillo-izq"><div class="globo-hola">¡Hola! ¿Tocamos?</div><button class="avatar grande-av" data-accion="cambiar-princesa" aria-label="cambiar de personaje">${personajeSVG(avatar)}</button><button class="cambiar-pj" data-accion="cambiar-princesa"><span aria-hidden="true">↻</span> Cambiar</button></div>
     <div class="castillo-botones">
       <button class="grande g-rosa g-aprender" data-accion="aprender"><span class="ico">👑</span>Aprender</button>
       <button class="grande g-lila" data-accion="canciones"><span class="ico">🎵</span>Canciones</button>

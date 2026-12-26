@@ -60,7 +60,8 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .castillo-cuerpo{flex:1;min-height:0;display:grid;grid-template-columns:28% 1fr;gap:calc(var(--u)*2.4)}
 .castillo-izq{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:0}
 .globo-hola{background:#fff;border-radius:calc(var(--u)*2.4);padding:calc(var(--u)*1.2) calc(var(--u)*2);font-weight:800;font-size:max(15px,calc(var(--u)*2.6));box-shadow:0 calc(var(--u)*.5) 0 #e3d8f6}
-.grande-av{flex:1;min-height:0;width:100%}
+.grande-av{flex:1;min-height:0;width:100%;border:0;background:none;padding:0;cursor:pointer}
+.cambiar-pj{align-self:center;flex:none;min-height:48px;padding:0 18px;border:3px solid #7b3fd1;border-radius:999px;background:#fff;color:#5a2aa8;font:900 17px/1 Nunito,system-ui;cursor:pointer}
 .castillo-botones{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr;gap:calc(var(--u)*2.4);min-height:0;padding-bottom:calc(var(--u)*1)}
 .grande{border-radius:calc(var(--u)*4);color:#fff;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*1);
   box-shadow:0 calc(var(--u)*1) 0 rgba(0,0,0,.15);font-size:max(18px,calc(var(--u)*3.6));min-height:64px;transition:transform .08s ease-out}
@@ -81,7 +82,8 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .candado.presionando::before{background:conic-gradient(var(--rosa) var(--llenado),transparent 0)}
 @media (orientation:portrait){
   .castillo-cuerpo{grid-template-columns:1fr;grid-template-rows:auto 1fr}
-  .castillo-izq{flex-direction:row;align-items:center;gap:12px}.grande-av{height:90px;width:70px;flex:none}
+  .castillo-izq{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:center;gap:6px 12px}.grande-av{height:90px;width:70px;justify-self:center}
+  .castillo-izq .globo-hola{grid-row:span 2}
   .castillo-botones{grid-template-columns:1fr;grid-template-rows:2fr 1fr 1fr}.g-aprender{grid-row:auto}
 }
 
@@ -398,3 +400,5 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 }
 @media (orientation:portrait){.v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:clamp(20px,6.4cqw,28px);white-space:normal;text-wrap:balance}}
 .v-leccion .prog span{background:#50258f;border-radius:999px;padding:0 6px;right:4px}
+/* apaisado bajito: el botón «Cambiar» queda por encima del candado */
+@media (orientation:landscape) and (max-height:520px){.castillo-izq{padding-bottom:52px}.cambiar-pj{min-height:48px}}
