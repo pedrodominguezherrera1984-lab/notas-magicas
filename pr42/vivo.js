@@ -25,7 +25,7 @@ const V=window.vigila={cuadros:0,malos:0,ej:[],peor:0,fps:0};let ant=performance
 const cada=(t)=>{const dt=t-ant;ant=t;if(dt>60)lentos++;peorCuadro=Math.max(peorCuadro,dt);const E=window.notasMagicas?.estado,s=E?.sesion;
 if(s&&E.vista==='leccion'&&(s.fase==='tocar'||s.fase==='ritmo')&&!s.capa){V.cuadros++;const i=s.fase==='tocar'?s.leccion.notaIndice:s.ritmo.objetivo(performance.now()-20);const n=s.leccion.paso.notas[i];
 const on=[...document.querySelectorAll('.t-bl.on,.t-ng.on')],g=document.querySelector('.globo'),c=on[0]&&getComputedStyle(on[0]).backgroundColor;
-const bien=!n||(on.length===1&&on[0].dataset.tecla===n.p&&c==='rgb(15, 205, 189)'&&g&&+g.dataset.dedo===n.dedo);
+const bien=!n||(on.length===1&&on[0].dataset.tecla===n.p&&c==='rgb(0, 184, 169)'&&g&&+g.dataset.dedo===n.dedo);
 if(!bien){V.malos++;if(V.ej.length<4)V.ej.push([s.leccion.pasoIndice+1,s.fase,i,n&&n.p,on.map(x=>x.dataset.tecla).join(),g&&g.dataset.dedo].join(' '))}}
 const f=s&&s.fase;if(f==='tocar'||f==='ritmo'){const k=V[f]||(V[f]={n:0,t:0});k.n++;k.t+=dt}raReal(cada)};raReal(cada);
 siReal(()=>{const e=parent.document.getElementById('vig'+(frameElement.dataset.k||''));if(e)e.textContent=`cuadros ${V.cuadros} · malos ${V.malos} ${V.ej.join(' / ')} · cuadros de más de 60 ms: ${lentos} · ${['tocar','ritmo'].map(f=>V[f]?f+' '+(1000*V[f].n/V[f].t).toFixed(0)+' cuadros/s':'').join(' · ')} · acierto a tecla pintada: mediana ${(l=>l.length?l[l.length>>1].toFixed(0)+' ms, peor '+l.at(-1).toFixed(0)+' ms ('+l.length+')':'-')([...medida.lat].sort((a,b)=>a-b))} · tarea más larga ${medida.peorTarea.toFixed(0)} ms`},500);

@@ -122,12 +122,12 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 /* Do central siempre en morado con su nombre · la pedida, turquesa vivo de arriba abajo, late por dentro (::after, solo opacity) y queda debajo de las negras · la equivocada, roja un instante */
 .nombre-tecla{position:absolute;left:50%;transform:translateX(-50%);bottom:26%;font-weight:900;line-height:1;color:#2b1140;font-size:clamp(9px,calc(62cqw/var(--vis)),22px)}
 .t-bl.do4{background:linear-gradient(180deg,#8a35a8,#c98fdc 45%,#f1dcf8)}
-.t-bl.on,.t-ng.on{background:#0fcdbd}
-.t-bl.on{box-shadow:inset 0 -4px 0 #0b9c90}
-.t-bl.on::after,.t-ng.on::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#8dfff0;opacity:0;animation:late .8s ease-in-out infinite alternate;will-change:opacity}
+.t-bl.on,.t-ng.on{background:#00b8a9}
+.t-bl.on{box-shadow:inset 0 -4px 0 #008b80}
+.t-bl.on::after,.t-ng.on::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#3df7e4;opacity:0;animation:late .8s ease-in-out infinite alternate;will-change:opacity}
 .t-bl.otra::after,.t-ng.otra::after{animation:otraVez .3s ease-out,late .8s .3s ease-in-out infinite alternate}
 .t-bl.mal,.t-ng.mal{background:#e5484d}.t-bl.mal{box-shadow:inset 0 -4px 0 #b52f36}
-@keyframes late{from{opacity:0}to{opacity:.6}}
+@keyframes late{from{opacity:0}to{opacity:.75}}
 @keyframes otraVez{0%{opacity:0}35%{opacity:.85}100%{opacity:0}}
 .t-bl.on .nombre-tecla,.t-ng.on .nombre-tecla{bottom:3%;z-index:5;background:#2b1140;color:#fff;border-radius:7px;padding:.14em .42em .2em;font-size:clamp(17px,7.4cqh,34px)}
 .t-bl.on .nombre-tecla::before{content:"";position:absolute;left:50%;top:-6px;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#2b1140}
@@ -391,3 +391,4 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
   .v-leccion.solo .consigna,.v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:18px}
 }
 @media (orientation:portrait){.v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:clamp(20px,6.4cqw,28px);white-space:normal;text-wrap:balance}}
+.v-leccion .prog span{background:#50258f;border-radius:999px;padding:0 6px;right:4px}
