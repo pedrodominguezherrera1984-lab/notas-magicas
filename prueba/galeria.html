@@ -7,6 +7,6 @@ nueva:a=>L(a,1),'nueva-La':a=>L(a,4),tocar:a=>{L(a,3);a.entrada('C4')},'tocar-er
 chulo:a=>{L(a,3);a.estado.sesion.fase='fin';a.estado.sesion.capa='fin'},listo:a=>L(a,9),ritmo:a=>{L(a,9);a.accion('empezar');return 1},premio:a=>{L(a,3);a.estado.premio={estrellas:3,objetivos:{dedos:90,leer:100,tocar:80},sticker:'🏰',extra:'14 de 14 notas'};a.estado.vista='premio'}};
 function L(a,n){const S=a.estado;S.mic='escuchando';S.micPermitido=true;S.sinc.sesion=true;S.progreso.estrellas={};for(let i=1;i<=n;i++)S.progreso.estrellas['estrellita-'+i]=3;a.accion('aprender')}
 const only=q.get('e');for(const k of (only?only.split(','):Object.keys(E))){const f=document.createElement('iframe');f.width=w;f.height=h;f.src='./index.html';const g=document.createElement('figure');g.innerHTML='<figcaption>'+k+'</figcaption>';g.append(f);document.getElementById('g').append(g);F.push(f);
-f.onload=()=>setTimeout(()=>{const a=f.contentWindow.notasMagicas;a.estado.progreso.avatar='p2';const go=()=>{if(!E[k](a,f.contentDocument))a.render()};go();if(k==='ritmo')setInterval(go,11000)},300)}
+f.onload=()=>setTimeout(()=>{const a=f.contentWindow.notasMagicas;a.pausar=()=>{};a.reanudar=()=>Promise.resolve();a.estado.progreso.avatar='p2';const go=()=>{if(!E[k](a,f.contentDocument))a.render()};go();if(k==='ritmo')setInterval(go,11000)},300)}
 document.getElementById('pon').onclick=()=>F.forEach(f=>{const d=f.contentDocument;let s=d.getElementById('x');if(!s){s=d.createElement('style');s.id='x';d.head.append(s)}s.textContent=document.getElementById('css').value});
 </script></html>

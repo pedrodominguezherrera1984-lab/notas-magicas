@@ -302,3 +302,14 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
   .capa-fin .chulo{width:44px;height:44px;margin:0;font-size:26px}
   .castillo-botones .grande{min-height:48px;padding-block:2px}
 }
+
+/* === ajustes por tamaño (al final para mandar) === */
+@media (orientation:landscape) and (max-height:330px){
+  /* sincronizar: una sola cosa a la vez */
+  .v-sinc{gap:4px}
+  .v-sinc .redondo{width:42px;height:42px;min-height:42px;min-width:42px}.v-sinc .pill{min-height:42px}
+  .v-sinc .sinc-cuerpo:has(.btn) .chips-sinc{display:none}
+  .v-sinc .sinc-cuerpo:has(.ayuda-sinc) .oida{display:none}
+  .v-sinc .medidor-sinc{height:8px}
+  .v-sinc .ayuda-sinc{padding:3px 12px}
+}
