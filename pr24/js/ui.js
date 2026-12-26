@@ -352,6 +352,7 @@ export function vistaLeccion(d) {
   if (d.capa === 'aviso') capaH = avisoMic(d.avisoTipo);
   else if (d.capa === 'seguir') capaH = capaSeguir();
   else if (d.capa === 'mic') capaH = capa(`<div class="ico">🎤</div><p><b>Enciende el micrófono para que escuche tu teclado</b></p><div class="fila"><button class="btn btn-rosa btn-xl" data-accion="mic">🎤 Encender micrófono</button></div>`);
+  else if (d.capa === 'pausa') capaH = capa(`<div class="fila"><button class="btn btn-rosa btn-xl" data-accion="otra-vez-paso">Seguir</button><button class="btn btn-xl" data-accion="salir">Salir</button></div>`, 'capa-pausa');
   else if (demo && demo.escena.pen.chulo) capaH = CHULO;
   else if (d.capa === 'fin' && d.solo && d.mic === 'escuchando') capaH = CHULO; // como el video: solo el chulo y sigue
   else if (d.capa === 'fin') capaH = capa(`<div class="chulo" aria-label="¡bien!">✓</div><div class="estrella grandes">${estrellasTxt(d.fin.estrellas)}</div><p><b>¡Muy bien!</b></p><div class="fila"><button class="btn" data-accion="otra-vez-paso">🔁 Otra vez</button><button class="btn btn-rosa" data-accion="seguir">Seguir ➜</button></div>`, 'capa-fin');
@@ -363,13 +364,13 @@ export function vistaLeccion(d) {
     : pent(d.notasPenta, { barras: d.penta.barras, animar: d.animar, manos: d.manos, guia: !d.manos, ...(d.manos ? { x0: 165, sep: 77 } : {}) });
   return `<section class="vista v-leccion fase-${d.fase}${d.solo ? ' solo' : ''}">
   <div class="barra-sup">
-    <button class="redondo" data-accion="salir" aria-label="salir">✕</button>
+    ${d.solo ? '<button class="redondo" data-accion="pausa" aria-label="pausa"><i class="ic-pausa"></i></button>' : '<button class="redondo" data-accion="salir" aria-label="salir">✕</button>'}
     ${d.solo && d.atras ? '<button class="redondo" data-accion="paso-anterior" aria-label="volver al paso anterior">◀</button>' : ''}
-    ${d.solo ? '<button class="redondo repite" data-accion="otra-vez-paso" aria-label="repetir este paso">🔁</button>' : ''}
+    ${d.solo ? '<button class="redondo repite" data-accion="otra-vez-paso" aria-label="repetir este paso">↻</button>' : ''}
     <div class="titulo-l">${esc(d.titulo)}</div>
     <div class="consigna" id="zona-consigna">${demo ? '' : d.consigna}</div>
     <div class="prog" id="zona-prog"><i style="width:${pct}%"></i><span>${esc(d.progreso.txt)}</span></div>
-    ${esRitmo ? `<button class="pill" data-accion="tempo" aria-label="velocidad">${d.ritmo.tempo <= 60 ? '🐢 lento' : '🐇 rápido'}</button>` : ''}
+    ${esRitmo && !d.solo ? `<button class="pill" data-accion="tempo" aria-label="velocidad">${d.ritmo.tempo <= 60 ? '🐢 lento' : '🐇 rápido'}</button>` : ''}
     ${d.solo ? '' : `<button class="pill${d.musica ? ' on' : ' off'}" data-accion="musica" aria-label="música">🎶 <span class="txt">${d.musica ? 'música' : 'sin música'}</span></button>`}
     ${demo && (d.mic === 'escuchando' || !d.solo) ? '<button class="pill mira" data-accion="a-tocar" aria-label="saltar la explicación">Saltar</button>' : micBoton(d.mic, 0, d.solo)}
     <span class="oida" id="oida-lec">${d.solo ? '' : `Oí: ${d.oida ? nombreNotaColor(d.oida) : '—'}`}</span>

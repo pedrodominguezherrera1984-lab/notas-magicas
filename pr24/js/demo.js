@@ -22,8 +22,10 @@ export function guionDemo(p, dedo = 1) {
   const escena = (t, tec, pen, o = {}) => E.push({ t, tec, pen, ...o });
   if (!f) { // Do central
     escena('Vamos a empezar con estas 3 notas', 'd-todo', { entra: true }, { ms: 500 });
-    escena('Busca 2 teclas negras juntas en la mitad del piano', 'd-cerca d-negras', {}, { ms: 600 });
-    escena('y pon tu pulgar derecho en la tecla blanca de su izquierda', 'd-cerca d-on d-mano', {}, { ms: 600 });
+    escena('Busca 2 teclas negras juntas en la mitad del piano', 'd-cerca d-negras', {});
+    escena('', 'd-cerca d-negras', {}, { ms: 1300 });
+    escena('y pon tu pulgar derecho en la tecla blanca de su izquierda', 'd-cerca d-on d-mano', {});
+    escena('', 'd-cerca d-on d-mano', {}, { ms: 1000 });
     escena('Esa nota es el Do central', 'd-cerca d-on d-mano d-oscuro d-nombre', {}, { ms: 600 });
     escena('El Do central se dibuja así', 'd-medio d-on d-mano', { dibuja: 1 }, { ms: 500 });
     escena('Es un óvalo…', 'd-medio d-on d-mano', { dibuja: 2 }, { ms: 300 });

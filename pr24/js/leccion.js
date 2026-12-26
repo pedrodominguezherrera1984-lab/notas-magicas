@@ -13,7 +13,7 @@ const nota = (p) => ({ p, dur: 1, dedo: DEDO[p] });
 // barras: compás dibujado antes de esa nota. sil: pulsos de silencio después de la nota (pasos con luz).
 const seq = (txt) => txt.split(/\s+/).filter((x) => x !== '|').map((l) => nota(l + '4'));
 const barrasDe = (txt) => { const b = []; let k = 0; for (const x of txt.split(/\s+/)) { if (x === '|') b.push(k); else k++; } return b; };
-const muestra = (id, l, nombre) => ({ id, tipo: 'nota', titulo: `La nota ${nombre}`, notaNueva: l + '4', ayuda: 'primera', notas: seq(`${l} ${l} ${l} | ${l} ${l} ${l}`), barras: [3] });
+const muestra = (id, l, nombre) => ({ id, tipo: 'nota', titulo: `La nota ${nombre}`, notaNueva: l + '4', ayuda: 'primera', notas: seq(`${l} ${l} ${l}`), barras: [] });
 const mezcla = (id, titulo, txt, ayuda) => ({ id, tipo: 'trocito', titulo, ayuda, notas: seq(txt), barras: barrasDe(txt) });
 // '_' al final de un grupo = 4 pulsos de silencio
 const luz = (id, titulo, txt) => {

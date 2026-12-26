@@ -13,7 +13,7 @@ function dedo(px, py, bx, by, wp, wb, comba, id, extra = '') {
   const pliegue = (t, w, g) => { const a = P(t, -0.62, w), b = P(t, 0.62, w), c = P(t + 0.02, 0, w); return `<path d="M${j(a)}Q${j(c)} ${j(b)}" fill="none" stroke="#9c5f49" stroke-width="${g}" stroke-linecap="round" opacity=".45"/>`; };
   const [ux2, uy2] = P(0.955, 0, wp), ang = n1(Math.atan2(ux, -uy) * 180 / Math.PI);
   const una = `<g transform="translate(${ux2} ${uy2}) rotate(${ang})"><path d="M${n1(-wp * 0.3)} ${n1(wp * 0.2)}C${n1(-wp * 0.33)} ${n1(-wp * 0.28)} ${n1(-wp * 0.2)} ${n1(-wp * 0.4)} 0 ${n1(-wp * 0.4)}S${n1(wp * 0.33)} ${n1(-wp * 0.28)} ${n1(wp * 0.3)} ${n1(wp * 0.2)}Q0 ${n1(wp * 0.32)} ${n1(-wp * 0.3)} ${n1(wp * 0.2)}Z" fill="#f6d3c6" stroke="#c98d78" stroke-width="2" opacity=".9"/></g>`;
-  return `<g class="ded ${extra}"><path d="${forma}" fill="#000" opacity=".22" transform="translate(9 7)"/><path d="${forma}" fill="url(#piel${id})" stroke="#a4664f" stroke-width="2.5" stroke-opacity=".7"/>${pliegue(0.56, wb, 3.5)}${pliegue(0.6, wb, 2.5)}${pliegue(0.79, wp, 2.5)}${una}<path class="tinte" d="${forma}" fill="#1fbfa4"/></g>`;
+  return `<g class="ded ${extra}"><path d="${forma}" fill="#000" opacity=".22" transform="translate(9 7)"/><path d="${forma}" fill="url(#piel${id})" stroke="#a4664f" stroke-width="2.5" stroke-opacity=".7"/>${pliegue(0.56, wb, 3.5)}${pliegue(0.6, wb, 2.5)}${pliegue(0.79, wp, 2.5)}${una}<path class="tinte" d="${forma}" fill="#7fdcc0"/></g>`;
 }
 // Dedo doblado: solo se ve el nudillo.
 const nudillo = (x, y, w, h) => `<g class="ded"><path d="M${x - w / 2} 700V${y + h * 0.5}C${x - w / 2} ${y - h * 0.12} ${x + w / 2} ${y - h * 0.12} ${x + w / 2} ${y + h * 0.5}V700Z" fill="url(#pielA)" stroke="#a4664f" stroke-width="2.5" stroke-opacity=".7"/><path d="M${x - w * 0.24} ${y + h * 0.42}q${w * 0.24} -${h * 0.12} ${w * 0.48} 0" fill="none" stroke="#9c5f49" stroke-width="3" opacity=".4" stroke-linecap="round"/></g>`;
@@ -28,5 +28,5 @@ export function manoTocar(toca = 1) {
 }
 // Dos dedos estirados sobre las 2 negras juntas (centros en x = 200 y 300); los demás, doblados.
 export const manoDos = () => svg('m-dos', nudillo(470, 330, 92, 120) + nudillo(395, 300, 96, 120) + dedo(302, 20, 330, 700, 72, 104, 10, 'A') + dedo(200, 52, 236, 700, 72, 104, 6, 'A') + nudillo(150, 430, 90, 110));
-// Un dedo señala la tecla (centro en x = 200).
-export const manoUno = () => svg('m-uno', nudillo(500, 370, 92, 120) + nudillo(415, 330, 98, 120) + nudillo(325, 300, 100, 120) + dedo(200, 26, 236, 700, 76, 106, 8, 'A'));
+// El índice señala la tecla (centro en x = 200); el pulgar y los demás quedan recogidos a la derecha.
+export const manoUno = () => svg('m-uno', nudillo(560, 440, 100, 120) + nudillo(470, 400, 108, 130) + nudillo(372, 375, 116, 140) + dedo(200, 26, 262, 700, 78, 120, 10, 'A') + nudillo(300, 470, 104, 130));

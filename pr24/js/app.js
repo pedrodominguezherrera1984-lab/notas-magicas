@@ -511,7 +511,7 @@ export function crearApp(env) {
       dedo = notas[actual]?.dedo;
       // las canciones llevan la tecla iluminada; en las lecciones con luz ella lee (como el video)
       teclaOn = s.tipo === 'cancion' || (s.fase === 'listo' && !arrancaSola(s)) ? notas[actual]?.p : null;
-      consigna = s.fase === 'listo' && arrancaSola(s) ? textoLuz(s) : 'Toca cuando la nota llegue a la luz';
+      consigna = s.fase === 'listo' && arrancaSola(s) ? textoLuz(s) : enClase(s) ? '' : 'Toca cuando la nota llegue a la luz';
       let acc = 0;
       const pulsos = notas.map((n) => { const a = acc; acc += (n.dur || 1) + (n.sil || 0); return a; });
       viaje = { pulsos, total: acc, pos: posViaje() };
@@ -915,6 +915,7 @@ export function crearApp(env) {
     'a-tocar'() { if (S.sesion?.fase === 'intro') { S.sesion.turno++; acabarDemo(); } }, // saltar la explicación
     empezar() { empezarRitmo(); },
     seguir() { siguientePaso(); },
+    pausa() { const s = S.sesion; if (!s) return; pararRitmo(); callarTodo(); sonido.silenciar(); s.capa = 'pausa'; render(); }, // al seguir, el paso empieza de nuevo
     'otra-vez-paso'() { repetirPaso(); },
     'paso-anterior'() { repetirPaso(true); },
     'otra-vez'() {
