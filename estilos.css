@@ -132,6 +132,11 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .t-bl.on .nombre-tecla,.t-ng.on .nombre-tecla{bottom:3%;z-index:5;background:#2b1140;color:#fff;border-radius:7px;padding:.14em .42em .2em;font-size:clamp(17px,7.4cqh,34px)}
 .t-bl.on .nombre-tecla::before{content:"";position:absolute;left:50%;top:-6px;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#2b1140}
 
+/* la tecla pedida lleva la pegatina de su teclado: punto de color y debajo la letra */
+.t-bl.on .nombre-tecla.pegatina{display:flex;flex-direction:column;align-items:center;gap:.1em;background:none;color:#2b1140;padding:0;border-radius:0}
+.t-bl.on .nombre-tecla.pegatina::before{display:none}
+.pegatina i{width:.85em;height:.85em;border-radius:50%;box-shadow:0 0 0 2px #fff}
+
 /* presentación de una nota nueva: mismas posiciones y acercamientos del video */
 .v-leccion.fase-intro{background:linear-gradient(180deg,#6a12f0,#7419f5)}
 .fase-intro .barra-sup{position:absolute;z-index:6;left:max(8px,calc(var(--u)*2.4));right:max(8px,calc(var(--u)*2.4));top:max(6px,calc(var(--u)*1.2))}

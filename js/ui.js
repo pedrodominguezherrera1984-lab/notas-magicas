@@ -203,6 +203,12 @@ const ES_NEGRA = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
 // Corrimiento real de cada negra respecto a la raya entre sus dos blancas (en anchos de blanca).
 const CORRE_NEGRA = { 1: -0.1, 3: 0.1, 6: -0.12, 8: 0, 10: 0.12 };
 const pct = (x) => `${(+x).toFixed(3)}%`;
+// Las pegatinas del teclado de ella (Do4 a Si4; el Do siguiente, rosado claro sin letra).
+const PEGATINAS = { C4: ['C', '#e53935'], D4: ['D', '#fb8c00'], E4: ['E', '#fdd835'], F4: ['F', '#43a047'], G4: ['G', '#1e88e5'], A4: ['A', '#8e24aa'], B4: ['B', '#795548'], C5: ['', '#f8bbd0'] };
+const letreroBlanca = (p, pedida) => {
+  const g = pedida && PEGATINAS[p];
+  return g ? `<span class="nombre-tecla pegatina"><i style="background:${g[1]}"></i>${g[0]}</span>` : `<span class="nombre-tecla">${nombreNota(p)}</span>`;
+};
 
 // on: nota pedida ('C4'); o: { mal: tecla equivocada recién oída, otra: la pedida es la misma que acaba de tocar, demo: { p, dedo } }.
 export function teclado(on, dedo = null, o = {}) {
@@ -222,7 +228,7 @@ export function teclado(on, dedo = null, o = {}) {
   for (const [i, m] of blancas.entries()) {
     const p = midiAP(m);
     const conNombre = m === 60 || m === onM || m === demoM || m === antes;
-    t += `<div class="t-bl${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[letra(p)]}" style="left:${pct(i * ancho)};width:${pct(ancho)}">${conNombre ? `<span class="nombre-tecla">${nombreNota(p)}</span>` : ''}</div>`;
+    t += `<div class="t-bl${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[letra(p)]}" style="left:${pct(i * ancho)};width:${pct(ancho)}">${conNombre ? letreroBlanca(p, m === onM) : ''}</div>`;
   }
   for (let m = desde; m <= hasta; m++) {
     if (!ES_NEGRA[m % 12]) continue;
