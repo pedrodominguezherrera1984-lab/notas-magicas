@@ -2,7 +2,7 @@
 // 100 unidades = 1 tecla blanca. En 'tocar' cada dedo queda sobre su tecla: centros en x = 100, 200, 300, 400, 500.
 const n1 = (x) => +x.toFixed(1);
 // Un dedo: de la base (bx, by) a la punta (px, py), con anchos y una curva hacia un lado.
-function dedo(px, py, bx, by, wp, wb, comba, id, extra = '') {
+export function dedo(px, py, bx, by, wp, wb, comba, id, extra = '') {
   const dx = px - bx, dy = py - by, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux; // n: a la derecha del dedo
   const P = (t, lado, w) => [n1(bx + dx * t + nx * (lado * w / 2 + comba * Math.sin(Math.PI * t))), n1(by + dy * t + ny * (lado * w / 2 + comba * Math.sin(Math.PI * t)))];
   const j = (a) => a.join(' ');
@@ -17,7 +17,7 @@ function dedo(px, py, bx, by, wp, wb, comba, id, extra = '') {
 }
 // Dedo doblado: solo se ve el nudillo.
 const nudillo = (x, y, w, h) => `<g class="ded"><path d="M${x - w / 2} 700V${y + h * 0.5}C${x - w / 2} ${y - h * 0.12} ${x + w / 2} ${y - h * 0.12} ${x + w / 2} ${y + h * 0.5}V700Z" fill="url(#pielA)" stroke="#a4664f" stroke-width="2.5" stroke-opacity=".7"/><path d="M${x - w * 0.24} ${y + h * 0.42}q${w * 0.24} -${h * 0.12} ${w * 0.48} 0" fill="none" stroke="#9c5f49" stroke-width="3" opacity=".4" stroke-linecap="round"/></g>`;
-const PIEL = ['A'].map((k) => `<linearGradient id="piel${k}" x1="0" x2="1"><stop offset="0" stop-color="#b9785f"/><stop offset=".22" stop-color="#dda088"/><stop offset=".5" stop-color="#eebba5"/><stop offset=".78" stop-color="#dd9f87"/><stop offset="1" stop-color="#b57459"/></linearGradient>`).join('');
+export const PIEL = ['A'].map((k) => `<linearGradient id="piel${k}" x1="0" x2="1"><stop offset="0" stop-color="#b9785f"/><stop offset=".22" stop-color="#dda088"/><stop offset=".5" stop-color="#eebba5"/><stop offset=".78" stop-color="#dd9f87"/><stop offset="1" stop-color="#b57459"/></linearGradient>`).join('');
 const svg = (clase, cuerpo) => `<svg class="mano ${clase}" viewBox="0 0 700 700" aria-hidden="true"><defs>${PIEL}</defs>${cuerpo}</svg>`;
 
 // Mano puesta en su sitio: pulgar corto a la izquierda y los otros cuatro curvos, uno por tecla. toca: el dedo que baja.

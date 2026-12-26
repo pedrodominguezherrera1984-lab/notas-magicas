@@ -129,5 +129,6 @@ export function crearSonido(opciones = {}) {
     set musica(v) { musica = !!v; if (!musica && ctx) { /* lo que ya suena termina solo */ } },
     get musica() { return musica; },
     get activo() { return !!ctx; },
+    contexto() { return ctx; },
   };
 }

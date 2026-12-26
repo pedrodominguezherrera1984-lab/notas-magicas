@@ -1,6 +1,8 @@
 // Notas Mágicas · piezas visuales y pantallas (funciones puras: datos -> HTML).
 // Sin APIs del navegador: se prueban en Node.
 import { manoTocar, manoDos, manoUno } from './mano.js';
+import { globoDedo, pasoEn } from './manos.js';
+import { pentDoble, CLAVE_FA_EN } from './pent-doble.js';
 import { COLORES, NOMBRES, letra, pAMidi, midiAP } from './notas.js';
 
 export const NOMBRE_DEDO = { 1: 'pulgar', 2: 'índice', 3: 'medio', 4: 'anular', 5: 'meñique' };
@@ -15,7 +17,7 @@ export function esc(s) {
 
 export const nombreNota = (p) => NOMBRES[letra(p)] + (/^[A-G]#/.test(p) ? '♯' : /^[A-G]b/.test(p) ? '♭' : '');
 export const colorNota = (p) => COLORES[letra(p)] || '#999';
-export const estrellasTxt = (n, max = 3) => '★'.repeat(Math.max(0, n)) + '☆'.repeat(Math.max(0, max - n));
+export const estrellasTxt = (n, max = 5) => '★'.repeat(Math.max(0, n)) + '☆'.repeat(Math.max(0, max - n));
 
 // ---------- princesas (avatares propios, de la maqueta) ----------
 const PIEL = ['#f6d2b8', '#e0a77e', '#c98a5e', '#8d5a3b'];
@@ -30,25 +32,6 @@ export function princesa(i) {
 }
 
 // ---------- manito abierta (mano derecha, pulgar a la izquierda; dedo que toca en rosado) ----------
-const DEDOS = [[33, 72, 14, 50], [39, 50, 37, 16], [51, 48, 51, 8], [63, 50, 66, 15], [74, 58, 81, 31]];
-export function manoG(dedo, izq = false, luz = '#ff3d8b') {
-  const piel = '#f7d9c4', borde = '#c99a7d';
-  let g = `<g ${izq ? 'transform="translate(100 0) scale(-1 1)"' : ''}>`;
-  DEDOS.forEach(([x1, y1, x2, y2], i) => {
-    if (i + 1 === dedo) g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${luz}" stroke-opacity=".35" stroke-width="22" stroke-linecap="round"/>`;
-    g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${borde}" stroke-width="14.5" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i + 1 === dedo ? luz : piel}" stroke-width="11.5" stroke-linecap="round"/>`;
-  });
-  g += `<path d="M28 60 Q27 48 40 47 L72 49 Q82 52 80 66 L78 88 Q76 104 56 104 L46 104 Q30 103 29 86 Z" fill="${piel}" stroke="${borde}" stroke-width="1.5"/>`;
-  g += `</g><circle cx="54" cy="80" r="11" fill="${luz}"/><text x="54" y="85.5" text-anchor="middle" font-size="15" font-weight="900" fill="#fff" font-family="Nunito,system-ui">${dedo}</text>`;
-  return g;
-}
-// Manito del cuadro oscuro: silueta clara, el dedo que toca en turquesa y su número en la palma.
-export function manoIcono(dedo) {
-  const g = DEDOS.map(([x1, y1, x2, y2], i) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${i + 1 === dedo ? '#2ff0e4' : '#c3adc9'}" stroke-width="11" stroke-linecap="round"/>`).join('');
-  return `<g transform="rotate(12 50 55)">${g}<path d="M27 62 Q27 48 40 47 L72 49 Q81 52 79 66 L77 86 Q74 102 56 102 L46 102 Q31 101 29 86 Z" fill="#c3adc9"/></g><text x="52" y="88" text-anchor="middle" font-size="30" font-weight="800" fill="#4a1c55" font-family="Nunito,system-ui">${dedo}</text>`;
-}
-export const manoSVG = (dedo, izq) => `<svg viewBox="0 0 100 110" aria-label="dedo ${dedo}">${manoG(dedo, izq)}</svg>`;
-
 // ---------- pentagrama en clave de Sol ----------
 // Posición en el pentagrama: Mi4 (primera línea) = 0, cada nota blanca +1.
 export function pasoPenta(p) {
@@ -89,8 +72,8 @@ function puntaGlobo(p) {
 const LINEAS = (x1, x2) => [0, 1, 2, 3, 4].map((i) => `<line x1="${x1}" x2="${x2}" y1="${75 + 25 * i}" y2="${75 + 25 * i}" stroke="${TINTA}" stroke-width="${i % 4 ? 1.6 : 2.8}"/>`).join('');
 const TINTA = '#111015';
 // Una nota: óvalo, plica y, si va fuera de las líneas, su rayita.
-function figura(x, p, dur, f) {
-  const { rx, ry, tallo } = PENTA, paso = pasoPenta(p), y = 175 - 12.5 * paso, up = paso < 4, larga = (dur || 1) >= 2;
+function figura(x, p, dur, f, izq = false) {
+  const { rx, ry, tallo } = PENTA, paso = pasoEn(p, izq), y = 175 - 12.5 * paso, up = paso < 4, larga = (dur || 1) >= 2;
   let s = '';
   if (paso <= -2) s += `<line x1="${x - rx - 10}" x2="${x + rx + 10}" y1="200" y2="200" stroke="${f}" stroke-width="3"/>`;
   if (paso >= 10) s += `<line x1="${x - rx - 10}" x2="${x + rx + 10}" y1="50" y2="50" stroke="${f}" stroke-width="3"/>`;
@@ -98,9 +81,11 @@ function figura(x, p, dur, f) {
   return s + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(-20 ${x} ${y})" fill="${larga ? '#fff' : f}" stroke="${f}" stroke-width="${larga ? 6 : 2.5}"/>`;
 }
 
+// La izquierda (octava 3) lleva la misma pegatina que la derecha.
+const pegaDe = (p) => String(p).replace(/3$/, '4');
 // Nota por tocar: cabeza ovalada del color de la tecla, con la letra adentro (maqueta «forma de la nota», 26-dic).
-function bolita(x, p) {
-  const [letra, color] = PEGATINAS[p], rx = 26, ry = 20, paso = pasoPenta(p), y = 175 - 12.5 * paso, up = paso < 4, tx = up ? x + rx - 2.5 : x - rx + 2.5;
+function bolita(x, p, izq = false) {
+  const [letra, color] = PEGATINAS[pegaDe(p)], rx = 26, ry = 20, paso = pasoEn(p, izq), y = 175 - 12.5 * paso, up = paso < 4, tx = up ? x + rx - 2.5 : x - rx + 2.5;
   let s = '';
   if (paso <= -2) s += `<line x1="${x - rx - 6}" x2="${x + rx + 6}" y1="200" y2="200" stroke="${TINTA}" stroke-width="3"/>`;
   s += `<line x1="${tx}" x2="${tx}" y1="${y}" y2="${up ? y - PENTA.tallo : y + PENTA.tallo}" stroke="${color}" stroke-width="4.6"/>`;
@@ -111,8 +96,8 @@ function bolita(x, p) {
 // Clave de sol: contorno de la fuente musical abierta Bravura (SIL OFL 1.1, Steinberg). Origen en la línea de Sol.
 const CLAVE_SOL = (cx) => `<path class="clave" transform="translate(${cx} 150)" fill="#111015" fill-rule="evenodd" d="M37.6 -41.5C37.4 -42.7 37.6 -42.8 38.2 -43.4C49.0 -53.5 57.2 -66.2 57.2 -81.5C57.2 -90.2 54.8 -98.8 50.7 -104.8C49.2 -107.0 46.6 -109.8 45.5 -109.8C44.1 -109.8 41.0 -107.2 39.0 -105.0C31.6 -96.8 29.2 -84.3 29.2 -73.9C29.2 -68.1 29.9 -61.6 30.6 -57.5C30.8 -56.3 30.9 -56.1 29.7 -55.1C15.3 -43.2 0.0 -28.9 0.0 -8.7C0.0 8.7 11.9 25.2 36.4 25.2C38.7 25.2 41.3 25.0 43.3 24.6C44.4 24.4 44.6 24.3 44.8 25.5C46.0 32.2 47.5 40.9 47.5 45.6C47.5 60.4 37.5 62.2 31.6 62.2C26.2 62.2 23.6 60.6 23.6 59.3C23.6 58.6 24.5 58.3 26.8 57.6C29.9 56.7 33.5 54.0 33.5 48.2C33.5 42.7 30.0 38.0 23.9 38.0C17.2 38.0 13.2 43.3 13.2 49.5C13.2 56.0 17.1 65.8 32.2 65.8C38.9 65.8 51.9 62.8 51.9 45.8C51.9 40.1 50.1 30.6 49.0 24.4C48.8 23.2 48.9 23.3 50.3 22.7C60.4 18.7 67.1 10.2 67.1 -1.1C67.1 -13.9 57.7 -25.2 43.0 -25.2C40.4 -25.2 40.4 -25.2 40.1 -27.0ZM47.0 -94.3C50.3 -94.3 53.0 -91.6 53.0 -86.1C53.0 -75.0 43.5 -66.0 35.6 -59.1C34.9 -58.5 34.5 -58.6 34.3 -59.9C33.9 -62.5 33.7 -65.9 33.7 -69.1C33.7 -84.7 40.9 -94.3 47.0 -94.3ZM36.1 -26.2C36.4 -24.3 36.4 -24.4 34.6 -23.8C25.8 -20.8 20.1 -12.9 20.1 -4.4C20.1 4.6 24.8 11.0 31.6 13.3C32.4 13.6 33.6 13.9 34.3 13.9C35.1 13.9 35.5 13.4 35.5 12.8C35.5 12.1 34.7 11.8 34.0 11.5C29.8 9.7 26.8 5.4 26.8 0.8C26.8 -4.9 30.7 -9.2 36.8 -10.9C38.4 -11.3 38.6 -11.2 38.8 -10.1L43.8 19.7C44.0 20.8 43.9 20.8 42.4 21.1C40.8 21.4 38.8 21.6 36.8 21.6C19.3 21.6 8.0 11.9 8.0 -2.0C8.0 -7.9 9.0 -15.8 17.3 -25.2C23.3 -31.9 27.9 -35.6 32.6 -39.4C33.6 -40.2 33.8 -40.1 34.0 -39.0ZM43.0 -10.3C42.8 -11.5 42.9 -11.8 44.1 -11.7C52.2 -11.0 58.9 -4.2 58.9 4.6C58.9 10.9 55.1 16.0 49.5 18.8C48.3 19.4 48.1 19.4 47.9 18.2Z"/>`;
 
-// La manito con el dedo que toca, y el número pequeño de las demás notas.
-const globo = (x, p, dedo) => `<g class="globo" data-dedo="${dedo}" transform="translate(${x - 26} ${puntaGlobo(p) - 55})"><rect width="52" height="48" rx="7" fill="#4a1c55"/><path d="M19 47 L26 55 L33 47Z" fill="#4a1c55"/><g transform="translate(4 -1) scale(.44)">${manoIcono(dedo)}</g></g>`;
+// La manito bonita con el dedo que toca, y el número pequeño de las demás notas.
+const globo = (x, p, dedo) => globoDedo(x, p, dedo);
 const numeroDedo = (x, p, dedo) => (dedo ? `<text class="num-dedo" x="${x}" y="${Math.min(64, pasoPenta(p) < 4 ? 64 : 175 - 12.5 * pasoPenta(p) - PENTA.ry - 8)}" text-anchor="middle" font-size="24" font-family="Nunito,system-ui" fill="${TINTA}">${dedo}</text>` : '');
 
 // notas: [{p, dur, st:'hecho'|'act'|'perdida'|'', dedo}]  o: {manos:[índices], guia, animar, barras:[índices], sinDedos}
@@ -153,23 +138,27 @@ export const VIAJE = { barra: 205, pulso: 80, ancho: 520 };
 // notas: [{p, dur, st, dedo}]; pulsos: en qué pulso cae cada nota; total: pulsos de la pieza; pos: pulso que está en la barra (negativo = entrada).
 export function pentViaje(notas, { pulsos, total, pos = 0 }) {
   const y0 = 75, tinta = TINTA, { barra, pulso, ancho } = VIAJE;
+  const conIzq = notas.some((n) => n.mano === 'i'), dos = conIzq && notas.some((n) => n.mano !== 'i'), BAJO = 180;
+  const dyDe = (n) => (dos && n.mano === 'i' ? BAJO : 0);
+  const pauta = (dy, clave) => `<rect class="franja" x="-2400" y="${y0 + dy}" width="7000" height="100" fill="#fff"/><g transform="translate(0 ${dy})">${LINEAS(-2400, 4600)}</g>${clave}`;
   const arriba = Math.min(24, ...notas.map((n) => puntaGlobo(n.p) - 57)); // sitio fijo para la manito
   // La clave va anclada a la izquierda; la barra y las notas, en una capa que empieza justo sobre la tecla Do.
-  const alto = 222 - arriba, x = sobreDo(), derecha = +(ancho * (1 - x)).toFixed(2), pct = +(x * 100).toFixed(3);
+  const alto = 222 + (dos ? BAJO : 0) - arriba, x = sobreDo(), derecha = +(ancho * (1 - x)).toFixed(2), pct = +(x * 100).toFixed(3);
   let s = `<svg class="viajero" width="100%" height="100%" aria-hidden="true"><defs>
   <linearGradient id="gluz"><stop offset="0" stop-color="#5ff5ea" stop-opacity="0"/><stop offset=".75" stop-color="#5ff5ea" stop-opacity=".75"/><stop offset="1" stop-color="#c9fffb"/></linearGradient>
   <mask id="msale" maskUnits="userSpaceOnUse" x="0" y="-50%" width="100%" height="200%"><svg width="100%" height="100%" viewBox="0 ${arriba} ${ancho} ${alto}" preserveAspectRatio="xMinYMid meet" overflow="visible"><linearGradient id="gsale" gradientUnits="userSpaceOnUse" x1="92" x2="135"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient><rect x="0" y="-600" width="9000" height="1500" fill="url(#gsale)"/></svg></mask></defs>`;
-  s += `<svg width="100%" height="100%" viewBox="0 ${arriba} ${ancho} ${alto}" preserveAspectRatio="xMinYMid meet" overflow="visible"><rect class="franja" x="-2400" y="${y0}" width="7000" height="100" fill="#fff"/>${LINEAS(-2400, 4600)}${CLAVE_SOL(26)}</svg>`;
+  s += `<svg width="100%" height="100%" viewBox="0 ${arriba} ${ancho} ${alto}" preserveAspectRatio="xMinYMid meet" overflow="visible">${conIzq && !dos ? pauta(0, CLAVE_FA_EN(0)) : pauta(0, CLAVE_SOL(26)) + (dos ? pauta(BAJO, CLAVE_FA_EN(BAJO)) : '')}</svg>`;
   const capa = `<svg x="${pct}%" width="${+(100 - pct).toFixed(3)}%" height="100%" viewBox="${barra} ${arriba} ${derecha} ${alto}" preserveAspectRatio="xMinYMid meet" overflow="visible">`;
   s += `${capa}<rect id="luz" x="${barra - 54}" y="40" width="56" height="176" fill="url(#gluz)"/><rect x="${barra - 5}" y="36" width="9" height="184" rx="3" fill="#2ff6ec"/></svg>`;
   s += `<g mask="url(#msale)">${capa}<g id="viaje" transform="translate(${xViaje(pos)} 0)">`;
   for (let c = 0; c < total; c += 4) if (c) s += `<line x1="${c * pulso - pulso * 0.4}" x2="${c * pulso - pulso * 0.4}" y1="${y0}" y2="${y0 + 100}" stroke="#7d7590" stroke-width="2"/>`;
   const fin = total * pulso - pulso * 0.3;
   s += `<line x1="${fin}" x2="${fin}" y1="${y0}" y2="${y0 + 100}" stroke="${tinta}" stroke-width="2"/><rect x="${fin + 6}" y="${y0}" width="6" height="100" fill="${tinta}"/>`;
-  notas.forEach(({ p, st, dedo, dur }, i) => {
-    const x = pulsos[i] * pulso;
-    s += `<g class="cabeza${st ? ' ' + st : ''}" data-x="${x}">${PEGATINAS[p] && (!st || st === 'act') ? bolita(x, p) : figura(x, p, dur, st === 'hecho' ? TURQUESA : st === 'perdida' ? '#b4abc4' : tinta)}</g>`;
-    s += st === 'act' && dedo ? globo(x, p, dedo) : numeroDedo(x, p, dedo);
+  notas.forEach((n, i) => {
+    const { p, st, dedo, dur } = n, x = pulsos[i] * pulso, izq = n.mano === 'i', dy = dyDe(n);
+    let g = `<g class="cabeza${st ? ' ' + st : ''}" data-x="${x}">${PEGATINAS[pegaDe(p)] && (!st || st === 'act') ? bolita(x, p, izq) : figura(x, p, dur, st === 'hecho' ? TURQUESA : st === 'perdida' ? '#b4abc4' : tinta, izq)}</g>`;
+    g += st === 'act' && dedo ? globoDedo(x, p, dedo, izq) : numeroDedo(x, p, dedo);
+    s += dy ? `<g transform="translate(0 ${dy})">${g}</g>` : g;
   });
   return s + '</g></svg></g></svg>';
 }
@@ -184,14 +173,14 @@ export const xViaje = (pos) => +(VIAJE.barra - pos * VIAJE.pulso).toFixed(2);
 // ---------- pentagrama de la presentación (js/demo.js): empieza en una barra, 3 notas y otra barra, como en el video ----------
 // e: { entra, dibuja: 1 se pinta entera · 2 se traza el óvalo · 3 se traza la rayita, lineas: [índice desde abajo], hechas, dedo, chulo }
 export function pentDemo(p, e = {}) {
-  const { rx, ry } = PENTA, W = 560, x0 = 48, xs = [240, 310, 380], fin = 484, y = 175 - 12.5 * pasoPenta(p);
+  const { rx, ry } = PENTA, W = 560, x0 = 48, xs = [240, 310, 380], fin = 484, izq = e.mano === 'i', y = 175 - 12.5 * pasoEn(p, izq);
   let s = `<svg viewBox="0 34 ${W} 208" preserveAspectRatio="xMinYMax meet" aria-hidden="true"${e.entra ? ' class="entra"' : ''}>`;
-  s += `<rect class="franja" x="${x0}" y="75" width="4800" height="100" fill="#fff"/>${LINEAS(x0, 4800)}<path d="M${x0} 73.6V176.4M${fin} 75V175" stroke="${TINTA}" stroke-width="2.8"/>${CLAVE_SOL(x0 + 22)}`;
+  s += `<rect class="franja" x="${x0}" y="75" width="4800" height="100" fill="#fff"/>${LINEAS(x0, 4800)}<path d="M${x0} 73.6V176.4M${fin} 75V175" stroke="${TINTA}" stroke-width="2.8"/>${izq ? `<g transform="translate(${x0 - 4} 0)">${CLAVE_FA_EN(0)}</g>` : CLAVE_SOL(x0 + 22)}`;
   if (e.dibuja) for (const l of e.lineas || []) s += `<line class="linea-guia traza" pathLength="1" x1="${xs[0] - 60}" x2="${fin}" y1="${175 - 25 * l}" y2="${175 - 25 * l}" stroke="${VERDE}" stroke-width="6"/>`;
   xs.forEach((x, i) => {
     const hecha = i < (e.hechas || 0), pinta = e.dibuja === 1 && i === 0;
-    const color = !hecha && !pinta && PEGATINAS[p];
-    s += `<g class="nota${pinta ? ' pinta' : ''}${hecha && i === e.hechas - 1 ? ' suena' : ''}" style="--i:${i}">${color ? bolita(x, p) : figura(x, p, 1, hecha || pinta ? VERDE : TINTA)}`;
+    const color = !hecha && !pinta && PEGATINAS[pegaDe(p)];
+    s += `<g class="nota${pinta ? ' pinta' : ''}${hecha && i === e.hechas - 1 ? ' suena' : ''}" style="--i:${i}">${color ? bolita(x, p, izq) : figura(x, p, 1, hecha || pinta ? VERDE : TINTA, izq)}`;
     if (i === 0 && e.dibuja >= 2) {
       s += `<ellipse${e.dibuja === 2 ? ' class="traza"' : ''} pathLength="1" cx="${x}" cy="${y}" rx="${color ? 28 : rx + 1}" ry="${color ? 22 : ry + 1}" transform="rotate(-20 ${x} ${y})" fill="none" stroke="${VERDE}" stroke-width="5"/>`;
       if (e.dibuja === 3) for (const [a, b] of [[-37, -28], [28, 37]]) s += `<line class="traza" pathLength="1" x1="${x + a}" x2="${x + b}" y1="200" y2="200" stroke="${VERDE}" stroke-width="5"/>`; // sin tachar la letra
@@ -225,7 +214,7 @@ const pct = (x) => `${(+x).toFixed(3)}%`;
 // Las pegatinas del teclado de ella (Do4 a Si4; el Do siguiente, rosado claro sin letra).
 const PEGATINAS = { C4: ['C', '#e53935'], D4: ['D', '#fb8c00'], E4: ['E', '#fdd835'], F4: ['F', '#43a047'], G4: ['G', '#1e88e5'], A4: ['A', '#8e24aa'], B4: ['B', '#795548'], C5: ['', '#f8bbd0'] };
 const letreroBlanca = (p, pedida) => {
-  const g = pedida && PEGATINAS[p];
+  const g = pedida && PEGATINAS[pegaDe(p)];
   return g ? `<span class="nombre-tecla pegatina"><i style="background:${g[1]}"></i>${g[0]}</span>` : `<span class="nombre-tecla">${nombreNota(p)}</span>`;
 };
 
@@ -241,8 +230,9 @@ export function teclado(on, dedo = null, o = {}) {
   const centro = (m) => (ES_NEGRA[m % 12] ? (idxBlanca.get(m + 1) + CORRE_NEGRA[m % 12]) * ancho : (idxBlanca.get(m) + 0.5) * ancho);
   const demoM = o.demo ? pAMidi(o.demo.p) : null;
   const foco = centro(demoM ?? 60) + ancho; // centro del acercamiento (un poco a la derecha: ahí va la mano)
-  const antes = demoM != null && demoM !== 60 ? blancas[idxBlanca.get(demoM) - 1] : null; // la vecina ya aprendida
-  const marca = (m) => (m === onM ? (o.otra ? ' on otra' : ' on') : m === malM ? ' mal' : '') + (m === 60 ? ' do4' : '') + (m === demoM ? ' nueva' : '') + (m === antes ? ' vecina' : '') + (demoM != null && (m === 61 || m === 63) ? ' juntas' : '');
+  const izq = demoM != null && (o.demo.mano === 'i' || demoM < 60);
+  const antes = demoM != null && demoM !== 60 && demoM !== 48 ? blancas[idxBlanca.get(demoM) - 1] : null; // la vecina ya aprendida
+  const marca = (m) => (m === onM ? (o.otra ? ' on otra' : ' on') : m === malM ? ' mal' : '') + (m === 60 ? ' do4' : '') + (m === demoM ? ' nueva' : '') + (m === antes ? ' vecina' : '') + (demoM != null && (demoM < 60 ? m === 49 || m === 51 : m === 61 || m === 63) ? ' juntas' : '');
   let t = '';
   for (const [i, m] of blancas.entries()) {
     const p = midiAP(m);
@@ -256,9 +246,11 @@ export function teclado(on, dedo = null, o = {}) {
   }
   if (demoM != null) {
     // la mano mide 7 teclas de ancho; su primer dedo va en x = 1 tecla
-    const pone = (x, h) => `<div class="pone" style="left:${pct(x)};width:${pct(7 * ancho)}">${h}</div>`;
-    t += pone(centro(demoM) - (o.demo.dedo || 1) * ancho, manoTocar(o.demo.dedo));
-    t += demoM === 60 ? pone(centro(61) - 2 * ancho, manoDos()) : pone(centro(demoM) - 2 * ancho, manoUno());
+    const pone = (x, h, espejo) => `<div class="pone" style="left:${pct(x)};width:${pct(7 * ancho)}${espejo ? ';scale:-1 1' : ''}">${h}</div>`;
+    const dedoD = o.demo.dedo || 1;
+    t += izq ? pone(centro(demoM) - (7 - dedoD) * ancho, manoTocar(dedoD), true) : pone(centro(demoM) - dedoD * ancho, manoTocar(dedoD));
+    if (izq) t += demoM === 48 ? pone(centro(49) - 5 * ancho, manoDos(), true) : pone(centro(demoM) - 5 * ancho, manoUno(), true);
+    else t += demoM === 60 ? pone(centro(61) - 2 * ancho, manoDos()) : pone(centro(demoM) - 2 * ancho, manoUno());
   }
   return `<div class="cuadro-teclado" style="--nb:${nb};--foco:${(foco / 100).toFixed(4)}"><div class="teclas">${t}</div></div>`;
 }
@@ -386,8 +378,9 @@ export function vistaLeccion(d) {
   else if (d.fase === 'listo') capaH = capa(`<div class="ico">🎶</div><p><b>${!d.repite ? 'Toca cada nota cuando llegue a la luz' : d.repite.aciertos ? `Tocaste ${d.repite.aciertos} de ${d.repite.total} a tiempo. ¡Vamos otra vez!` : 'No oí tu piano. ¡Vamos otra vez!'}</b></p>${d.solo && d.mic === 'escuchando' ? `<p class="arranca">Toca ${nombreNotaColor(d.primera || d.teclaOn)} para empezar</p>` : '<button class="btn btn-rosa btn-xl" data-accion="empezar">▶ ¡A tocar!</button>'}`, 'capa-listo');
   const tec = { ...(d.teclado || {}) };
   const penta = demo ? pentDemo(demo.p, demo.escena.pen) : d.viaje ? pentViaje(d.notasPenta, d.viaje)
+    : d.conIzq || d.notasPenta.some((n) => n.mano) ? pentDoble(d.notasPenta, { act: ((k) => (k < 0 ? d.notasPenta.length : k))(d.notasPenta.findIndex((n) => n.st === 'act')), soloIzq: d.soloIzq })
     : pent(d.notasPenta, { barras: d.penta.barras, animar: d.animar, guia: d.guia, color: true, ...(d.guia ? {} : { x0: 165, sep: 77 }) });
-  return `<section class="vista v-leccion fase-${d.fase}${d.solo ? ' solo' : ''}">
+  return `<section class="vista v-leccion fase-${d.fase}${d.solo ? ' solo' : ''}${d.colores === false ? ' sin-color' : ''}">
   <div class="barra-sup">
     ${d.solo ? '<button class="redondo" data-accion="pausa" aria-label="pausa"><i class="ic-pausa"></i></button>' : '<button class="redondo" data-accion="salir" aria-label="salir">✕</button>'}
     ${d.solo && d.atras ? '<button class="redondo" data-accion="paso-anterior" aria-label="volver al paso anterior">◀</button>' : ''}
@@ -398,18 +391,19 @@ export function vistaLeccion(d) {
     ${esRitmo ? `<div class="veloc" role="group" aria-label="velocidad"><button data-accion="mas-lento" aria-label="más lento"${d.ritmo.vel <= d.ritmo.min ? ' disabled' : ''}>−</button><b>${String(d.ritmo.vel).replace('.', ',')}x</b><button data-accion="mas-rapido" aria-label="más rápido"${d.ritmo.vel >= d.ritmo.max ? ' disabled' : ''}>+</button></div>` : ''}
     ${d.solo ? '' : `<button class="pill${d.musica ? ' on' : ' off'}" data-accion="musica" aria-label="música">🎶 <span class="txt">${d.musica ? 'música' : 'sin música'}</span></button>`}
     ${demo && (d.mic === 'escuchando' || !d.solo) ? '<button class="pill mira" data-accion="a-tocar" aria-label="saltar la explicación">Saltar</button>' : micBoton(d.mic, 0, d.solo)}
+    ${d.botonColores || ''}
     <span class="oida" id="oida-lec">${d.solo ? d.aviso || '' : `Oí: ${d.oida ? nombreNotaColor(d.oida) : '—'}`}</span>
   </div>
   <div class="zona-media">
     <div class="banda-penta${d.entra && !demo ? ' entra' : ''}" id="zona-penta">${penta}</div>
   </div>
-  <div class="teclado${demo ? ' ' + demo.escena.tec : ''}" id="zona-teclado">${teclado(demo ? null : d.teclaOn, d.dedo, { ...tec, demo: demo ? { p: demo.p, dedo: demo.dedo } : null })}</div>
+  <div class="teclado${demo ? ' ' + demo.escena.tec : ''}" id="zona-teclado">${teclado(demo ? null : d.teclaOn, d.dedo, { ...tec, demo: demo ? { p: demo.p, dedo: demo.dedo, mano: demo.escena.pen.mano } : null })}</div>
   ${demo ? `<div class="subt" id="zona-subt">${d.consigna}</div>` : ''}
   ${capaH}
 </section>`;
 }
 
-export function vistaPremio({ siguiente = '', titulo = '¡Muy bien!', estrellas = 3, objetivos = { dedos: 0, leer: 0, tocar: 0 }, sticker = '🦄', extra = '' }) {
+export function vistaPremio({ siguiente = '', titulo = '¡Muy bien!', estrellas = 5, objetivos = { dedos: 0, leer: 0, tocar: 0 }, sticker = '🦄', extra = '' }) {
   const confeti = Array.from({ length: 26 }, (_, i) => {
     const c = Object.values(COLORES)[i % 7];
     return `<span style="left:${(i * 37) % 96 + 2}%;top:${(i * 23) % 50 + 2}%;background:${c};transform:rotate(${i * 41}deg);animation-delay:${(i % 7) * 0.15}s"></span>`;
@@ -463,10 +457,11 @@ export function seccionRegistro(r = {}, borrar = null) {
 }
 
 export function vistaPapa(d) {
-  const tabs = [['escribir', '✍️ Escribir notas'], ['escuchar', '🎤 Sincronizar'], ['ajustes', '⚙️ Ajustes']]
+  const tabs = [['avance', '📈 Avance'], ['escribir', '✍️ Escribir notas'], ['escuchar', '🎤 Sincronizar'], ['ajustes', '⚙️ Ajustes']]
     .map(([k, t]) => `<button class="tab${d.tab === k ? ' on' : ''}" data-accion="tab" data-tab="${k}">${t}</button>`).join('');
   let cuerpo = '';
-  if (d.tab === 'escribir') {
+  if (d.tab === 'avance') cuerpo = d.avanceHTML || '';
+  else if (d.tab === 'escribir') {
     cuerpo = `<label>Nombre<input id="papa-nombre" data-campo="nombre" maxlength="40" value="${esc(d.nombre)}" placeholder="Mi canción" autocomplete="off"></label>
     <label>Notas<textarea id="papa-texto" data-campo="texto" rows="3" placeholder="Do Do Sol Sol La La Sol- | Fa Fa Mi Mi Re Re Do-" autocomplete="off" spellcheck="false">${esc(d.texto)}</textarea></label>
     <p class="ayuda">Do Re Mi o C D E · <b>-</b> nota larga · <b>|</b> compás · <b>[C]</b> acorde · <b>Do'</b> o <b>Do5</b> arriba · <b>#</b> <b>b</b></p>

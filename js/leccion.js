@@ -1,6 +1,7 @@
 // Notas Mágicas · lección por pasos, modo "al ritmo" y progreso guardado.
 // Módulo ES puro: sin APIs del navegador al importar.
 import { CANCIONES, pAMidi } from './notas.js';
+import { MAX, porErrores, porRitmo, migrar } from './estrellas.js';
 
 const EST = CANCIONES.find((c) => c.id === 'estrellita');
 const copia = (arr) => arr.map((x) => ({ ...x }));
@@ -95,9 +96,7 @@ function clase(p) {
   return m == null ? null : ((m % 12) + 12) % 12;
 }
 
-export function estrellasPorErrores(e) {
-  return e <= 1 ? 3 : e <= 4 ? 2 : 1;
-}
+export const estrellasPorErrores = porErrores;
 
 const OBJETIVOS = { dedos: ['calentar', 'nota'], leer: ['nota', 'trocito'], tocar: ['trocito', 'final'] };
 
@@ -153,7 +152,7 @@ export class Leccion {
     return { ok, avanzo: ok, pasoTerminado, leccionTerminada: this.terminada };
   }
 
-  // 0 si el paso no está terminado; 3 / 2 / 1 según errores.
+  // 0 si el paso no está terminado; 5 a 1 según errores.
   estrellasPaso(i) {
     if (!this.completados[i]) return 0;
     return estrellasPorErrores(this.errores[i]);
@@ -274,8 +273,7 @@ export class ModoRitmo {
     const total = this.notas.length;
     const aciertos = this.aciertos.size;
     const r = total ? aciertos / total : 0;
-    const estrellas = r >= 0.9 ? 3 : r >= 0.6 ? 2 : 1;
-    return { aciertos, total, estrellas };
+    return { aciertos, total, estrellas: porRitmo(r) };
   }
 }
 
@@ -283,7 +281,7 @@ export class ModoRitmo {
 export const CLAVE_PROGRESO = 'nm:progreso';
 
 function progresoVacio() {
-  return { estrellas: {}, objetivos: { dedos: 0, leer: 0, tocar: 0 }, avatar: null };
+  return { estrellas: {}, objetivos: { dedos: 0, leer: 0, tocar: 0 }, avatar: null, v: MAX };
 }
 
 export function cargarProgreso(storage) {
@@ -293,11 +291,12 @@ export function cargarProgreso(storage) {
     if (!crudo) return base;
     const d = JSON.parse(crudo);
     if (!d || typeof d !== 'object') return base;
-    return {
+    return migrar({
       estrellas: d.estrellas && typeof d.estrellas === 'object' ? { ...d.estrellas } : {},
       objetivos: { ...base.objetivos, ...(d.objetivos && typeof d.objetivos === 'object' ? d.objetivos : {}) },
       avatar: d.avatar ?? null,
-    };
+      v: d.v,
+    });
   } catch {
     return base;
   }
@@ -307,7 +306,7 @@ export function cargarProgreso(storage) {
 export function guardarProgreso(storage, datos) {
   if (!storage) return false;
   try {
-    storage.setItem(CLAVE_PROGRESO, JSON.stringify(datos));
+    storage.setItem(CLAVE_PROGRESO, JSON.stringify({ ...datos, v: MAX }));
     return true;
   } catch {
     return false;
