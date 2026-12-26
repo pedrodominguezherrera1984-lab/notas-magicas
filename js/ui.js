@@ -98,13 +98,13 @@ function figura(x, p, dur, f) {
   return s + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(-20 ${x} ${y})" fill="${larga ? '#fff' : f}" stroke="${f}" stroke-width="${larga ? 6 : 2.5}"/>`;
 }
 
-// Nota por tocar, como en la tecla: bolita de su color con la letra adentro (maqueta aprobada 26-dic).
+// Nota por tocar: cabeza ovalada del color de la tecla, con la letra adentro (maqueta «forma de la nota», 26-dic).
 function bolita(x, p) {
-  const [letra, color] = PEGATINAS[p], r = 21, paso = pasoPenta(p), y = 175 - 12.5 * paso, up = paso < 4, tx = up ? x + r - 2 : x - r + 2;
+  const [letra, color] = PEGATINAS[p], rx = 26, ry = 20, paso = pasoPenta(p), y = 175 - 12.5 * paso, up = paso < 4, tx = up ? x + rx - 2.5 : x - rx + 2.5;
   let s = '';
-  if (paso <= -2) s += `<line x1="${x - r - 11}" x2="${x + r + 11}" y1="200" y2="200" stroke="${TINTA}" stroke-width="3"/>`;
+  if (paso <= -2) s += `<line x1="${x - rx - 6}" x2="${x + rx + 6}" y1="200" y2="200" stroke="${TINTA}" stroke-width="3"/>`;
   s += `<line x1="${tx}" x2="${tx}" y1="${y}" y2="${up ? y - PENTA.tallo : y + PENTA.tallo}" stroke="${color}" stroke-width="4.6"/>`;
-  s += `<circle class="bolita" cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="${TINTA}" stroke-width="2"/>`;
+  s += `<ellipse class="bolita" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(-20 ${x} ${y})" fill="${color}" stroke="${TINTA}" stroke-width="2"/>`;
   return s + (letra ? `<text class="letra-nota" x="${x}" y="${y + 9.5}" text-anchor="middle" font-size="27" font-weight="900" font-family="Nunito,system-ui" fill="${letra === 'E' ? '#2b1140' : '#fff'}">${letra}</text>` : '');
 }
 
@@ -190,10 +190,11 @@ export function pentDemo(p, e = {}) {
   if (e.dibuja) for (const l of e.lineas || []) s += `<line class="linea-guia traza" pathLength="1" x1="${xs[0] - 60}" x2="${fin}" y1="${175 - 25 * l}" y2="${175 - 25 * l}" stroke="${VERDE}" stroke-width="6"/>`;
   xs.forEach((x, i) => {
     const hecha = i < (e.hechas || 0), pinta = e.dibuja === 1 && i === 0;
-    s += `<g class="nota${pinta ? ' pinta' : ''}${hecha && i === e.hechas - 1 ? ' suena' : ''}" style="--i:${i}">${figura(x, p, 1, hecha || pinta ? VERDE : TINTA)}`;
+    const color = !hecha && !pinta && PEGATINAS[p];
+    s += `<g class="nota${pinta ? ' pinta' : ''}${hecha && i === e.hechas - 1 ? ' suena' : ''}" style="--i:${i}">${color ? bolita(x, p) : figura(x, p, 1, hecha || pinta ? VERDE : TINTA)}`;
     if (i === 0 && e.dibuja >= 2) {
-      s += `<ellipse${e.dibuja === 2 ? ' class="traza"' : ''} pathLength="1" cx="${x}" cy="${y}" rx="${rx + 1}" ry="${ry + 1}" transform="rotate(-20 ${x} ${y})" fill="none" stroke="${VERDE}" stroke-width="5"/>`;
-      if (e.dibuja === 3) s += `<line class="traza" pathLength="1" x1="${x - rx - 12}" x2="${x + rx + 12}" y1="200" y2="200" stroke="${VERDE}" stroke-width="5"/>`;
+      s += `<ellipse${e.dibuja === 2 ? ' class="traza"' : ''} pathLength="1" cx="${x}" cy="${y}" rx="${color ? 28 : rx + 1}" ry="${color ? 22 : ry + 1}" transform="rotate(-20 ${x} ${y})" fill="none" stroke="${VERDE}" stroke-width="5"/>`;
+      if (e.dibuja === 3) for (const [a, b] of [[-37, -28], [28, 37]]) s += `<line class="traza" pathLength="1" x1="${x + a}" x2="${x + b}" y1="200" y2="200" stroke="${VERDE}" stroke-width="5"/>`; // sin tachar la letra
     }
     s += '</g>';
   });
