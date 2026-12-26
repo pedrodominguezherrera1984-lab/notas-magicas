@@ -288,7 +288,7 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
   .v-leccion.solo .titulo-l{display:none}
   .v-leccion.solo .prog{flex:1}
   .v-leccion.solo .consigna{font-size:34px;text-align:center}
-  .v-leccion.solo   .v-leccion.solo #oida-lec{order:11;flex:1 0 100%;text-align:center}
+  .v-leccion.solo #oida-lec{order:11;flex:1 0 100%;text-align:center}
   .v-leccion.solo .teclado{order:3}
   .capa-fin{place-items:center;padding:12px}
 }
@@ -321,14 +321,14 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 @media (orientation:landscape){
   /* la orden manda: grande, en un solo renglón, y la ayuda cabe al lado sin empujar el teclado */
   .v-leccion.solo .consigna{font-size:max(22px,calc(var(--u)*3.4))}
-  .v-leccion.solo   .v-leccion.solo .barra-sup{flex-wrap:nowrap}
-  .v-leccion.solo .barra-sup:has(#oida-lec:not(:empty)) .prog,.v-leccion.solo .barra-sup:has(#oida-lec:not(:empty))   .v-leccion.solo .barra-sup:has(#oida-lec:not(:empty)) .consigna{flex:0 0 auto}
+  .v-leccion.solo .barra-sup{flex-wrap:nowrap}
+  .v-leccion.solo .barra-sup:has(#oida-lec:not(:empty)) .consigna{flex:0 0 auto}
   .v-leccion.solo #oida-lec{order:0;flex:0 1 auto;margin-right:auto;font-size:max(13px,calc(var(--u)*2));line-height:1.15}
   .v-leccion.solo .barra-sup .pill{order:20}
 }
 /* ritmo: la tecla que brilla nunca se oscurece y la orden cabe entera */
 .capa-listo{background:transparent;pointer-events:none}.capa-listo .tarjeta-capa{pointer-events:auto;box-shadow:0 6px 24px rgba(30,15,50,.45)}
-.v-leccion.solo.fase-listo .consigna small,.v-leccion.solo.fase-ritmo /* el nombre de la nota se lee también en amarillo */
+/* el nombre de la nota se lee también en amarillo */
 .v-sinc .consigna-sinc b,.v-sinc .oida b,.v-sinc .ayuda-sinc b{text-shadow:1px 0 #3b1d5e,-1px 0 #3b1d5e,0 1px #3b1d5e,0 -1px #3b1d5e}
 @media (orientation:landscape){
   .v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:max(18px,calc(var(--u)*2.4));white-space:nowrap}
@@ -337,7 +337,6 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
   .capa-listo .ico{display:none}.capa-listo{place-items:start center;padding-top:62px}
 }
 @media (orientation:portrait){
-  .v-leccion.solo.fase-listo .prog,.v-leccion.solo.fase-ritmo .prog{display:none}
   .v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:28px;white-space:nowrap}
   .v-leccion.solo .barra-sup{column-gap:5px}.v-leccion.solo .barra-sup .redondo{width:42px;height:42px;min-width:42px;min-height:42px}
   .v-leccion.solo .barra-sup .pill{padding-inline:8px}.v-leccion.solo .barra-sup .prog{min-width:56px}
@@ -350,7 +349,8 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 .ic-pausa{display:block;width:5px;height:18px;margin:auto;border:solid #fff;border-width:0 5px;box-sizing:content-box}
 .v-leccion .repite{font-size:24px;font-weight:700}.v-leccion .mic.chico{filter:grayscale(1) brightness(1.6)}
 .v-leccion .prog{min-height:22px;height:22px;background:#50258f;width:clamp(110px,24cqw,260px);padding:0}
-.v-leccion .prog i{min-width:14px}.v-leccion .prog span{font-weight:600;mix-blend-mode:difference;text-shadow:none;right:10px}
+.v-leccion .prog{margin-left:auto}.v-leccion.solo .consigna:empty{display:none}
+.v-leccion .prog i{min-width:14px}.v-leccion .prog span{font-weight:600;text-shadow:0 0 3px #2b1140,0 0 3px #2b1140;right:10px}
 .v-leccion.solo .consigna{font-weight:700}
 @media (orientation:landscape){
   .v-leccion.solo .consigna,.v-leccion.solo.fase-listo .consigna,.v-leccion.solo.fase-ritmo .consigna{font-size:clamp(18px,5.6cqh,30px)}
