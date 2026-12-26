@@ -18,7 +18,8 @@ export const ENLACE_PRUEBA = 'https://pedrodominguezherrera1984-lab.github.io/no
 export const NOTAS_SINC = ['C4', 'E4', 'G4']; // primera vez: Do, Mi y Sol en el teclado; después, solo Do
 export const SIN_NOTA_MS = 15000;          // sin oír ninguna nota en 15 s: ayuda
 export const CLAVE_VOLVER = 'nm:volver'; // en sessionStorage: dónde estaba la app al pedir el micrófono (claude.ai recarga)
-const TEMPO_LENTO = 60;
+const VEL = { min: 0.5, max: 1.15, paso: 0.05, inicial: 0.85 }; // 1x = el tempo de la canción
+const MUDO_TRAS_TIC_MS = 400; // el golpecito de contar suena a un Mi agudo: sin esto el micrófono lo oye como tecla
 const RITMO_MINIMO = 0.6; // parte de las notas que hay que tocar a tiempo para aprobar un paso al ritmo
 const MUDO_TRAS_SONIDO_MS = 450; // el micrófono ignora lo que suena la propia app
 const DEMORA_OIDO_MS = 270; // el oído avisa unos 270 ms después del golpe (medido con el sonido real)
@@ -401,7 +402,7 @@ export function crearApp(env) {
       leccion.siguientePaso();
     }
     S.sesion = {
-      tipo, cual, cancion, modo, salida, leccion, demo: null, brilla: tipo === 'cancion', entra: true, turno: 0, fase: faseInicial(leccion.paso), ritmo: null, tempo: TEMPO_LENTO,
+      tipo, cual, cancion, modo, salida, leccion, demo: null, brilla: tipo === 'cancion', entra: true, turno: 0, fase: faseInicial(leccion.paso), ritmo: null, tempo: tempoDe(cancion),
       capa: null, raf: null, sigAcorde: 0, ultimoAcorde: null, ultimaVista: '', ultimoTic: null,
     };
     S.premio = null;
@@ -417,6 +418,15 @@ export function crearApp(env) {
 
   // ---------- lo que pasa solo al empezar cada paso ----------
   const enClase = (s) => s.tipo !== 'cancion';
+  function tempoDe(cancion) { return ((cancion && cancion.tempo) || 72) * velocidad(); }
+  function velocidad() { const v = Number(ajustes.velocidad); return v >= VEL.min && v <= VEL.max ? v : VEL.inicial; }
+  function cambiarVelocidad(pasos) {
+    const s = S.sesion, v = Math.round((velocidad() + pasos * VEL.paso) * 100) / 100;
+    if (!s || v < VEL.min || v > VEL.max) return;
+    ajustes.velocidad = v; guardarAjustes();
+    s.tempo = tempoDe(s.cancion);
+    if (s.fase === 'ritmo') { pararRitmo(); empezarRitmo(); } else render(); // a mitad: vuelve a entrar desde el principio, sin contar error
+  }
   const tapada = (s) => !!(s.capa || S.aviso);
   function arrancarFase() {
     const s = S.sesion;
@@ -546,7 +556,7 @@ export function crearApp(env) {
       penta: { barras }, dedo, teclaOn, capa, demo, viaje, manos: enClase(s) ? manosDe(paso).map((i) => i - pg.desde) : null, 
       arrancaSola: arrancaSola(s), primera: notas[0].p, entra: s.entra,
       teclado: { oida: sono ? sono.p : '' }, aviso: avisoTxt,
-      fin: { estrellas: L.estrellasPaso(L.pasoIndice) }, ritmo: { tempo: s.tempo },
+      fin: { estrellas: L.estrellasPaso(L.pasoIndice) }, ritmo: { vel: velocidad(), min: VEL.min, max: VEL.max },
       animar: !reducido,
     };
   }
@@ -566,7 +576,7 @@ export function crearApp(env) {
       const res = L.tocar(p);
       if (res.ok) {
         // Entre nota y nota la app se queda callada: así oye dos teclas iguales seguidas y no se oye a sí misma.
-        if (res.pasoTerminado) { sonido.ding(); sonido.acorde(acordePara(notas, i), 0.9); mudo(MUDO_TRAS_SONIDO_MS); terminarPaso(); }
+        if (res.pasoTerminado) { sonido.ding(); if (S.mic !== 'escuchando') sonido.acorde(acordePara(notas, i), 0.9); mudo(MUDO_TRAS_SONIDO_MS); terminarPaso(); }
         else { s.brilla = !enClase(s); render(); marcarSono(p); esperarMic(); esperarLuz(); }
       } else {
         iluminar(); // se tropezó: ahora sí se le muestra cuál es
@@ -656,7 +666,7 @@ export function crearApp(env) {
   function empezarRitmo() {
     const s = S.sesion, paso = s.leccion.paso;
     const pulso = 60000 / s.tempo;
-    s.ritmo = new ModoRitmo(paso.notas, { tempo: s.tempo, ventanaMs: Math.min(500, Math.round(pulso * 0.45)) });
+    s.ritmo = new ModoRitmo(paso.notas, { tempo: s.tempo, ventanaMs: Math.min(700, Math.round(pulso * 0.48)) });
     s.ritmo.iniciar(ahora() + ENTRADA_PULSOS * pulso); // la primera nota viene viajando
     s.fase = 'ritmo';
     s.sigAcorde = 0;
@@ -697,7 +707,7 @@ export function crearApp(env) {
     const r = R.actualizar(t);
     if (t < R.t0) { // cuenta para empezar
       const k = Math.ceil((R.t0 - t) / R.pulsoMs);
-      if (k !== s.ultimoTic) { s.ultimoTic = k; sonido.tic(); }
+      if (k !== s.ultimoTic) { s.ultimoTic = k; sonido.tic(); mudo(MUDO_TRAS_TIC_MS); }
     }
     // Acompañamiento al tempo: un acorde al empezar cada nota (si falta, repite el último).
     while (s.sigAcorde < R.notas.length && t >= R.inicios[s.sigAcorde]) {
@@ -904,15 +914,8 @@ export function crearApp(env) {
       render();
     },
     musica() { sonido.musica = !sonido.musica; ajustes.musica = sonido.musica; guardarAjustes(); render(); },
-    tempo() {
-      const s = S.sesion;
-      if (!s) return;
-      const rapido = (s.cancion && s.cancion.tempo) || 72;
-      s.tempo = s.tempo <= TEMPO_LENTO ? rapido : TEMPO_LENTO;
-      if (s.fase === 'ritmo') { pararRitmo(); s.ritmo = null; s.fase = 'listo'; }
-      render();
-      if (s.fase === 'listo') arrancarFase();
-    },
+    'mas-lento'() { cambiarVelocidad(-1); },
+    'mas-rapido'() { cambiarVelocidad(1); },
     'a-tocar'() { if (S.sesion?.fase === 'intro') { S.sesion.turno++; acabarDemo(); } }, // saltar la explicación
     empezar() { empezarRitmo(); },
     seguir() { siguientePaso(); },

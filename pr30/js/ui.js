@@ -370,7 +370,7 @@ export function vistaLeccion(d) {
     <div class="titulo-l">${esc(d.titulo)}</div>
     <div class="consigna" id="zona-consigna">${demo ? '' : d.consigna}</div>
     <div class="prog" id="zona-prog"><i style="width:${pct}%"></i><span>${esc(d.progreso.txt)}</span></div>
-    ${esRitmo && !d.solo ? `<button class="pill" data-accion="tempo" aria-label="velocidad">${d.ritmo.tempo <= 60 ? '🐢 lento' : '🐇 rápido'}</button>` : ''}
+    ${esRitmo ? `<div class="veloc" role="group" aria-label="velocidad"><button data-accion="mas-lento" aria-label="más lento"${d.ritmo.vel <= d.ritmo.min ? ' disabled' : ''}>−</button><b>${String(d.ritmo.vel).replace('.', ',')}x</b><button data-accion="mas-rapido" aria-label="más rápido"${d.ritmo.vel >= d.ritmo.max ? ' disabled' : ''}>+</button></div>` : ''}
     ${d.solo ? '' : `<button class="pill${d.musica ? ' on' : ' off'}" data-accion="musica" aria-label="música">🎶 <span class="txt">${d.musica ? 'música' : 'sin música'}</span></button>`}
     ${demo && (d.mic === 'escuchando' || !d.solo) ? '<button class="pill mira" data-accion="a-tocar" aria-label="saltar la explicación">Saltar</button>' : micBoton(d.mic, 0, d.solo)}
     <span class="oida" id="oida-lec">${d.solo ? d.aviso || '' : `Oí: ${d.oida ? nombreNotaColor(d.oida) : '—'}`}</span>

@@ -373,3 +373,9 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
   .v-leccion .pill,.v-leccion .redondo{min-height:40px;min-width:40px;height:40px}.v-leccion .redondo{width:40px}
   .capa.capa-chulo{padding-top:46px}.chulo{width:42px;height:42px;font-size:26px}
 }
+/* velocidad: − 0,85x + */
+.veloc{display:flex;align-items:center;flex:none;background:#50258f;border-radius:999px;color:#fff;order:19}
+.veloc button{width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border:0;background:transparent;color:#fff;font-size:30px;font-weight:800;line-height:1;box-shadow:none}
+.veloc button:disabled{opacity:.3}
+.veloc b{min-width:3.1em;text-align:center;font-size:20px}
+@media (orientation:landscape) and (max-height:330px){.veloc button{height:42px;min-height:42px}}
