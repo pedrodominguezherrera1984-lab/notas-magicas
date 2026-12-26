@@ -133,9 +133,9 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .t-bl.on .nombre-tecla::before{content:"";position:absolute;left:50%;top:-6px;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#2b1140}
 
 /* la tecla pedida lleva la pegatina de su teclado: punto de color y debajo la letra */
-.t-bl.on .nombre-tecla.pegatina{display:flex;flex-direction:column;align-items:center;gap:.1em;background:none;color:#2b1140;padding:0;border-radius:0}
+.t-bl.on .nombre-tecla.pegatina{display:flex;flex-direction:column;align-items:center;gap:.04em;background:none;color:#2b1140;padding:0;border-radius:0;bottom:2%;font-size:clamp(18px,min(17cqh,3.35cqw),58px)}
 .t-bl.on .nombre-tecla.pegatina::before{display:none}
-.pegatina i{width:.85em;height:.85em;border-radius:50%;box-shadow:0 0 0 2px #fff}
+.pegatina i{width:1.08em;height:1.08em;border-radius:50%;box-shadow:0 0 0 2px #fff}
 
 /* presentación de una nota nueva: mismas posiciones y acercamientos del video */
 .v-leccion.fase-intro{background:linear-gradient(180deg,#6a12f0,#7419f5)}
