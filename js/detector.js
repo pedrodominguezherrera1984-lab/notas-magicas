@@ -111,7 +111,7 @@ export class DetectorNotas {
       const r = elegirTecla(picosDe(espectro(buf), this.sampleRate, resta));
       if (r.midi != null && r.midi === G.cand) G.veces++; else { G.cand = r.midi; G.veces = r.midi == null ? 0 : 1; }
       if (G.veces >= AJUSTES.cuadros) { sale = { midi: r.midi, cents: r.cents, t: tMs, esperada: this.esperado == null || r.midi === this.esperado }; this._golpe = null; }
-      else if (tMs - G.t >= TOPE_MS) { sale = { duda: true, t: tMs }; this._golpe = null; }
+      else if (tMs - G.t >= TOPE_MS) { sale = { duda: true, t: tMs, mejor: r.mejor }; this._golpe = null; } // mejor: a qué tecla se parecía
     }
     this._colas.push(cola); if (this._colas.length > MEMORIA) this._colas.shift();
     this._previas.push(Float32Array.from(buf)); if (this._previas.length > 3) this._previas.shift();

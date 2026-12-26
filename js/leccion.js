@@ -7,24 +7,92 @@ const copia = (arr) => arr.map((x) => ({ ...x }));
 const DEDO = { C4: 1, D4: 2, E4: 3, F4: 4, G4: 5, A4: 5 };
 const nota = (p) => ({ p, dur: 1, dedo: DEDO[p] });
 
-// 12 pasos, como la clase del video: una nota, luego dos, luego mezclas, y al final con música y barra de luz.
-// Las notas nuevas (tipo 'nota') empiezan con la mini clase; los 'final' van al ritmo.
-// El paso 1 sigue siendo el calentamiento de deditos (lo usa también "Repasar dedos").
+// Las lecciones siguen el orden de la clase del video: se muestra una nota (js/demo.js), se repite varias veces,
+// se muestra la vecina, se mezclan, y al final van con la barra de luz. Nunca se pide una nota sin haberla enseñado.
+// ayuda: 'grupos' (manito al empezar cada grupo) → 'primera' (solo en la primera nota) → 'numeros' (solo el número).
+// barras: compás dibujado antes de esa nota. sil: pulsos de silencio después de la nota (pasos con luz).
+const seq = (txt) => txt.split(/\s+/).filter((x) => x !== '|').map((l) => nota(l + '4'));
+const barrasDe = (txt) => { const b = []; let k = 0; for (const x of txt.split(/\s+/)) { if (x === '|') b.push(k); else k++; } return b; };
+const muestra = (id, l, nombre) => ({ id, tipo: 'nota', titulo: `La nota ${nombre}`, notaNueva: l + '4', ayuda: 'primera', notas: seq(`${l} ${l} ${l}`), barras: [] });
+const mezcla = (id, titulo, txt, ayuda) => ({ id, tipo: 'trocito', titulo, ayuda, notas: seq(txt), barras: barrasDe(txt) });
+// '_' al final de un grupo = 4 pulsos de silencio
+const luz = (id, titulo, txt) => {
+  const notas = [];
+  for (const x of txt.split(/\s+/)) { if (x === '_') notas[notas.length - 1].sil = 4; else notas.push(nota(x + '4')); }
+  return { id, tipo: 'final', titulo, ayuda: 'numeros', notas };
+};
 const TROZO1 = EST.notas.slice(0, 7), TROZO2 = EST.notas.slice(7);
-export const PASOS_ESTRELLITA = [
-  { id: 'estrellita-1', tipo: 'calentar', titulo: 'Deditos 1 2 3 4 5', notas: ['C4', 'D4', 'E4', 'F4', 'G4'].map(nota) },
-  { id: 'estrellita-2', tipo: 'nota', titulo: 'La nota Do', notaNueva: 'C4', notas: ['C4', 'C4', 'C4'].map(nota) },
-  { id: 'estrellita-3', tipo: 'nota', titulo: 'La nota Sol', notaNueva: 'G4', notas: ['G4', 'G4', 'G4'].map(nota) },
-  { id: 'estrellita-4', tipo: 'trocito', titulo: 'Do y luego Sol', notas: copia(EST.notas.slice(0, 4)) },
-  { id: 'estrellita-5', tipo: 'nota', titulo: 'La nota La', notaNueva: 'A4', notas: ['A4', 'A4', 'A4'].map(nota) },
-  { id: 'estrellita-6', tipo: 'trocito', titulo: 'La y luego Sol', notas: copia(EST.notas.slice(4, 7)) },
-  { id: 'estrellita-7', tipo: 'trocito', titulo: 'Primera parte', notas: copia(TROZO1) },
-  { id: 'estrellita-8', tipo: 'trocito', titulo: 'Fa y luego Mi', notas: copia(EST.notas.slice(7, 11)) },
-  { id: 'estrellita-9', tipo: 'trocito', titulo: 'Segunda parte', notas: copia(TROZO2) },
-  { id: 'estrellita-10', tipo: 'final', titulo: 'Al ritmo: primera parte', notas: copia(TROZO1) },
-  { id: 'estrellita-11', tipo: 'final', titulo: 'Al ritmo: segunda parte', notas: copia(TROZO2) },
-  { id: 'estrellita-12', tipo: 'final', titulo: '¡Toda al ritmo!', notas: copia(EST.notas) },
+export const PASO_REPASO = { id: 'repaso-dedos', tipo: 'calentar', titulo: 'Repasar dedos', ayuda: 'grupos' };
+
+export const LECCIONES = [
+  { id: 'l1', nombre: 'Do, Re y Mi', emoji: '🌱', pasos: [
+    muestra('l1-do', 'C', 'Do'),
+    muestra('l1-re', 'D', 'Re'),
+    mezcla('l1-3', 'Do y luego Re', 'C C C | D D D', 'grupos'),
+    mezcla('l1-4', 'Do y Re', 'C C D D', 'grupos'),
+    mezcla('l1-5', 'Do y Re', 'C D C D', 'primera'),
+    muestra('l1-mi', 'E', 'Mi'),
+    mezcla('l1-7', 'Re y luego Mi', 'D D D | E E E', 'grupos'),
+    mezcla('l1-8', 'Do, Re y Mi', 'C C D D | E E', 'grupos'),
+    mezcla('l1-9', 'Do, Re y Mi', 'C D E D | C', 'primera'),
+    mezcla('l1-10', 'Do, Re y Mi', 'E E D C | D D E C', 'primera'),
+    luz('l1-11', 'Con la luz', 'C C C C _ D D D D'),
+    luz('l1-12', 'Con la luz', 'E E E E _ C D E C'),
+  ] },
+  { id: 'l2', nombre: 'Fa y Sol', emoji: '🌷', pasos: [
+    mezcla('l2-1', 'Lo que ya sabes', 'C D E D | C', 'primera'),
+    muestra('l2-fa', 'F', 'Fa'),
+    mezcla('l2-3', 'Mi y luego Fa', 'E E E | F F F', 'grupos'),
+    mezcla('l2-4', 'De Do a Fa', 'C D E F | E D', 'primera'),
+    muestra('l2-sol', 'G', 'Sol'),
+    mezcla('l2-6', 'Fa y luego Sol', 'F F F | G G G', 'grupos'),
+    mezcla('l2-7', 'De Sol a Do', 'G F E D | C', 'primera'),
+    mezcla('l2-8', 'Do y luego Sol', 'C C G G | C G', 'grupos'),
+    luz('l2-9', 'Con la luz', 'F F E E _ D D C C'),
+    luz('l2-10', 'Con la luz', 'C C G G _ F F E E'),
+  ] },
+  { id: 'l3', nombre: 'La', emoji: '🌻', pasos: [
+    mezcla('l3-1', 'Lo que ya sabes', 'C D E F | G G', 'primera'),
+    muestra('l3-la', 'A', 'La'),
+    mezcla('l3-3', 'Sol y luego La', 'G G G | A A A', 'grupos'),
+    mezcla('l3-4', 'Sol y La', 'G G A A | G', 'primera'),
+    mezcla('l3-5', 'Do, Sol y La', 'C C G G | A A G', 'primera'),
+    luz('l3-6', 'Con la luz', 'G G A A _ G G C C'),
+  ] },
+  { id: 'l4', nombre: 'Estrellita', emoji: '⭐', pasos: [
+    { id: 'l4-1', tipo: 'trocito', titulo: 'Primera parte', ayuda: 'primera', notas: copia(TROZO1), barras: [4] },
+    { id: 'l4-2', tipo: 'trocito', titulo: 'Segunda parte', ayuda: 'primera', notas: copia(TROZO2), barras: [4] },
+    { id: 'l4-3', tipo: 'final', titulo: 'Primera parte con la luz', ayuda: 'numeros', notas: copia(TROZO1) },
+    { id: 'l4-4', tipo: 'final', titulo: 'Segunda parte con la luz', ayuda: 'numeros', notas: copia(TROZO2) },
+    { id: 'l4-5', tipo: 'final', titulo: '¡Toda la canción!', ayuda: 'numeros', notas: copia(EST.notas) },
+  ] },
 ];
+export const TODOS_LOS_PASOS = LECCIONES.flatMap((l) => l.pasos);
+
+// Notas que ya se le mostraron (por el progreso guardado), de grave a aguda.
+export function notasAprendidas(estrellas = {}) {
+  return TODOS_LOS_PASOS.filter((p) => p.notaNueva && estrellas[p.id]).map((p) => p.notaNueva);
+}
+// Repasar dedos: sube y baja por lo ya enseñado; si aún no hay nada, solo Do.
+export function pasoRepaso(estrellas) {
+  const a = notasAprendidas(estrellas);
+  const ns = a.length > 1 ? a.concat(a.slice(0, -1).reverse()) : ['C4', 'C4', 'C4'];
+  return { ...PASO_REPASO, notas: ns.map(nota) };
+}
+// Dónde va: la primera lección con algo pendiente y su primer paso sin estrellas. Todo hecho: la última, desde el principio.
+export function pendiente(estrellas = {}) {
+  for (let l = 0; l < LECCIONES.length; l++) {
+    const i = LECCIONES[l].pasos.findIndex((p) => !estrellas[p.id]);
+    if (i >= 0) return { leccion: l, paso: i };
+  }
+  return { leccion: LECCIONES.length - 1, paso: 0 };
+}
+// Notas que llevan manito, según cuánta ayuda queda en el paso.
+export function manosDe(paso) {
+  if (paso.ayuda === 'numeros') return [];
+  if (paso.ayuda !== 'grupos') return [0];
+  return paso.notas.map((n, i) => (i === 0 || n.p !== paso.notas[i - 1].p ? i : -1)).filter((i) => i >= 0);
+}
 
 // Clase de nota (0-11): 'C5' cuenta igual que 'C4'.
 function clase(p) {
@@ -128,7 +196,7 @@ export class Leccion {
     const objetivos = {};
     for (const [clave, tipos] of Object.entries(OBJETIVOS)) {
       const idx = this.pasos.map((p, i) => (tipos.includes(p.tipo) ? i : -1)).filter((i) => i >= 0);
-      if (!idx.length) { objetivos[clave] = 0; continue; }
+      if (!idx.length) { objetivos[clave] = null; continue; } // esta lección no lo trabaja
       const suma = idx.reduce((acc, i) => {
         if (!this.completados[i]) return acc;
         const n = this.pasos[i].notas.length;
@@ -160,7 +228,7 @@ export class ModoRitmo {
     let acc = 0;
     this.inicios = this.notas.map((n) => {
       const t = tMs + acc * this.pulsoMs;
-      acc += n.dur || 1;
+      acc += (n.dur || 1) + (n.sil || 0);
       return t;
     });
     this.fin = tMs + acc * this.pulsoMs;
