@@ -5,6 +5,8 @@ const golpe=m=>{if(!ac)return;const t=ac.currentTime+.01;for(let h=1;h<=8;h++){c
 window.golpe=golpe;let espera=0,hechos=new Set(),R0=null;
 setInterval(async()=>{const a=window.notasMagicas;if(!a||q.get('robot')==='0')return;const E=a.estado,s=E.sesion,t=performance.now();const {pAMidi}=await N;
  if(t<espera)return;
+ if(E.vista==='castillo'&&!window.ya){const b=document.querySelector('[data-accion=aprender]');if(b){window.ya=1;b.click();espera=t+800}}
+ const c=document.querySelector('[data-accion=empezar-sinc]');if(E.vista==='sincronizar'&&c&&!window.yb){window.yb=1;c.click()}
  if(E.vista==='sincronizar'&&E.mic==='escuchando'&&E.sinc.hechos<E.sinc.objetivos.length){golpe(pAMidi(E.sinc.objetivos[E.sinc.hechos]));espera=t+1300}
  if(E.vista!=='leccion'||!s||s.capa)return;
  if(s.fase==='tocar'&&s.leccion.notaEsperada){golpe(pAMidi(s.leccion.notaEsperada.p));espera=t+800}
