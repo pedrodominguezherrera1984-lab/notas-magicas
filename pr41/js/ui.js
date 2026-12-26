@@ -195,8 +195,8 @@ export function pagina(n, idx, max = 10) {
 // ---------- teclado real (61 teclas, MIDI 36 = Do2 … 96 = Do7) ----------
 // Se dibujan las 61 con las proporciones de un piano de verdad (negras: 62 % de largo y 60 % de ancho), siempre completo,
 // de borde a borde (así ella ubica la tecla en el suyo). Solo la presentación de una nota nueva se acerca (--vis en estilos.css).
-// El Do central siempre va en morado con su nombre. Tecla pedida en turquesa con su nombre en un globo y una luz
-// que le recorre el borde (.aro, vuelve a empezar en cada nota). La acertada, verde un instante; la equivocada, coral un instante.
+// El Do central siempre va en morado con su nombre. Tecla pedida en turquesa, solo ella y por debajo de las negras,
+// con su nombre en un globo; late por dentro. La equivocada, roja un instante. Nunca hay dos turquesas.
 export const TECLADO = { desde: 36, hasta: 96, anchoNegra: 0.6, altoNegra: 62 };
 export const TURQUESA = '#14c4b8';
 const ES_NEGRA = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
@@ -204,11 +204,11 @@ const ES_NEGRA = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
 const CORRE_NEGRA = { 1: -0.1, 3: 0.1, 6: -0.12, 8: 0, 10: 0.12 };
 const pct = (x) => `${(+x).toFixed(3)}%`;
 
-// on: nota pedida ('C4'); o: { bien, mal: teclas recién oídas, otra: la pedida es la misma que acaba de tocar, demo: { p, dedo } }.
+// on: nota pedida ('C4'); o: { mal: tecla equivocada recién oída, otra: la pedida es la misma que acaba de tocar, demo: { p, dedo } }.
 export function teclado(on, dedo = null, o = {}) {
   o = o || {};
   const { desde, hasta } = TECLADO;
-  const onM = on ? pAMidi(on) : null, bienM = o.bien ? pAMidi(o.bien) : null, malM = o.mal ? pAMidi(o.mal) : null;
+  const onM = on ? pAMidi(on) : null, malM = o.mal ? pAMidi(o.mal) : null;
   const blancas = [];
   for (let m = desde; m <= hasta; m++) if (!ES_NEGRA[m % 12]) blancas.push(m);
   const nb = blancas.length, ancho = 100 / nb;
@@ -217,7 +217,7 @@ export function teclado(on, dedo = null, o = {}) {
   const demoM = o.demo ? pAMidi(o.demo.p) : null;
   const foco = centro(demoM ?? 60) + ancho; // centro del acercamiento (un poco a la derecha: ahí va la mano)
   const antes = demoM != null && demoM !== 60 ? blancas[idxBlanca.get(demoM) - 1] : null; // la vecina ya aprendida
-  const marca = (m) => (m === onM ? ' on' : m === bienM ? ' bien' : m === malM ? ' mal' : '') + (m === 60 ? ' do4' : '') + (m === demoM ? ' nueva' : '') + (m === antes ? ' vecina' : '') + (demoM != null && (m === 61 || m === 63) ? ' juntas' : '');
+  const marca = (m) => (m === onM ? (o.otra ? ' on otra' : ' on') : m === malM ? ' mal' : '') + (m === 60 ? ' do4' : '') + (m === demoM ? ' nueva' : '') + (m === antes ? ' vecina' : '') + (demoM != null && (m === 61 || m === 63) ? ' juntas' : '');
   let t = '';
   for (const [i, m] of blancas.entries()) {
     const p = midiAP(m);
@@ -229,7 +229,6 @@ export function teclado(on, dedo = null, o = {}) {
     const p = midiAP(m);
     t += `<div class="t-ng${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[p[0]]} sostenido" style="left:${pct(centro(m))};width:${pct(ancho * TECLADO.anchoNegra)}">${m === onM ? `<span class="nombre-tecla">${nombreNota(p)}</span>` : ''}</div>`;
   }
-  if (onM != null) t += `<div class="aro${o.otra ? ' otra' : ''}" style="left:${pct(centro(onM))};width:${pct(ES_NEGRA[onM % 12] ? ancho * TECLADO.anchoNegra : ancho)}${ES_NEGRA[onM % 12] ? ';height:60%' : ''}"><div class="orilla"><i></i><i></i><i></i><i></i></div></div>`;
   if (demoM != null) {
     // la mano mide 7 teclas de ancho; su primer dedo va en x = 1 tecla
     const pone = (x, h) => `<div class="pone" style="left:${pct(x)};width:${pct(7 * ancho)}">${h}</div>`;
@@ -319,7 +318,7 @@ export function vistaSincronizar(d) {
   }
   return `<section class="vista v-sinc"><div class="barra-sup"><button class="redondo" data-accion="castillo" aria-label="volver">✕</button><h1 class="titulo">${d.rapida ? '¿Me oyes? Una nota' : 'Escuchar tu teclado'}</h1>${micBoton(d.mic)}</div>
   <div class="sinc-cuerpo"><div class="chips-sinc">${chips}</div>${cuerpo}</div>
-  <div class="teclado" id="zona-teclado">${teclado(d.listo || d.mic !== 'escuchando' ? null : meta, null, { bien: d.bien, mal: d.mal })}</div>
+  <div class="teclado" id="zona-teclado">${teclado(d.listo || d.mic !== 'escuchando' ? null : meta, null, { mal: d.mal })}</div>
   ${d.aviso ? avisoMic(d.aviso) : ''}
 </section>`;
 }
@@ -343,7 +342,7 @@ export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', avis
 }
 
 // d: { titulo, progreso:{n,total,txt}, musica, mic, fase, consigna, notasPenta, penta:{barras}, dedo, manos, ayuda,
-//      teclaOn, teclado:{bien,mal,otra}, guia, capa:'mic'|'aviso'|'fin'|null, fin:{estrellas}, demo:{p,dedo,escena}, viaje:{pulsos,total,pos}, ritmo:{tempo}, animar }
+//      teclaOn, teclado:{mal,otra}, guia, capa:'mic'|'aviso'|'fin'|null, fin:{estrellas}, demo:{p,dedo,escena}, viaje:{pulsos,total,pos}, ritmo:{tempo}, animar }
 const CHULO = '<div class="capa capa-chulo"><div class="chulo" aria-label="¡bien!">✓</div></div>';
 export function vistaLeccion(d) {
   const pct = Math.round((100 * d.progreso.n) / Math.max(1, d.progreso.total));
@@ -357,6 +356,7 @@ export function vistaLeccion(d) {
   else if (demo && demo.escena.pen.chulo) capaH = CHULO;
   else if (d.capa === 'fin' && d.solo && d.mic === 'escuchando') capaH = CHULO; // como el video: solo el chulo y sigue
   else if (d.capa === 'fin') capaH = capa(`<div class="chulo" aria-label="¡bien!">✓</div><div class="estrella grandes">${estrellasTxt(d.fin.estrellas)}</div><p><b>¡Muy bien!</b></p><div class="fila"><button class="btn" data-accion="otra-vez-paso">🔁 Otra vez</button><button class="btn btn-rosa" data-accion="seguir">Seguir ➜</button></div>`, 'capa-fin');
+  else if (d.chulo) capaH = CHULO;
   else if (d.fase === 'listo' && d.arrancaSola) capaH = '';
   else if (d.fase === 'listo') capaH = capa(`<div class="ico">🎶</div><p><b>${!d.repite ? 'Toca cada nota cuando llegue a la luz' : d.repite.aciertos ? `Tocaste ${d.repite.aciertos} de ${d.repite.total} a tiempo. ¡Vamos otra vez!` : 'No oí tu piano. ¡Vamos otra vez!'}</b></p>${d.solo && d.mic === 'escuchando' ? `<p class="arranca">Toca ${nombreNotaColor(d.primera || d.teclaOn)} para empezar</p>` : '<button class="btn btn-rosa btn-xl" data-accion="empezar">▶ ¡A tocar!</button>'}`, 'capa-listo');
   const tec = { ...(d.teclado || {}) };

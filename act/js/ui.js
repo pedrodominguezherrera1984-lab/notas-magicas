@@ -229,7 +229,7 @@ export function teclado(on, dedo = null, o = {}) {
     const p = midiAP(m);
     t += `<div class="t-ng${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[p[0]]} sostenido" style="left:${pct(centro(m))};width:${pct(ancho * TECLADO.anchoNegra)}">${m === onM ? `<span class="nombre-tecla">${nombreNota(p)}</span>` : ''}</div>`;
   }
-  if (onM != null) t += `<div class="aro${o.otra ? ' otra' : ''}" style="left:${pct(centro(onM))};width:${pct(ES_NEGRA[onM % 12] ? ancho * TECLADO.anchoNegra : ancho)}${ES_NEGRA[onM % 12] ? ';height:60%' : ''}"><div class="orilla"><i></i><i></i><i></i><i></i></div></div>`;
+  if (onM != null) t += `<div class="aro${o.otra ? ' otra' : ''}" style="left:${pct(centro(onM))};width:${pct(ES_NEGRA[onM % 12] ? ancho * TECLADO.anchoNegra : ancho)}${ES_NEGRA[onM % 12] ? ';height:60%' : ''}"><svg aria-hidden="true"><rect pathLength="100"/></svg></div>`;
   if (demoM != null) {
     // la mano mide 7 teclas de ancho; su primer dedo va en x = 1 tecla
     const pone = (x, h) => `<div class="pone" style="left:${pct(x)};width:${pct(7 * ancho)}">${h}</div>`;
@@ -324,7 +324,7 @@ export function vistaSincronizar(d) {
 </section>`;
 }
 
-export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', aviso = null, avisoTipo = 'negado', noGuarda = false, version = '' }) {
+export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', aviso = null, avisoTipo = 'negado', noGuarda = false }) {
   return `<section class="vista v-castillo">
   <div class="barra-sup"><div class="pill"><span class="estrella">★</span> ${estrellas}</div>${micBoton(mic)}</div>
   <div class="castillo-cuerpo">
@@ -336,7 +336,6 @@ export function vistaCastillo({ estrellas = 0, avatar = 0, mic = 'apagado', avis
     </div>
   </div>
   <button class="redondo candado" data-mantener="papa" aria-label="zona de papá (mantener 3 segundos)"><span>🔒</span></button>
-  ${version ? `<small class="version">v${esc(version)}</small>` : ''}
   ${noGuarda ? '<div class="aviso-guarda">⚠️ Este navegador no está guardando las estrellas</div>' : ''}
   ${aviso === 'mic' ? avisoMic(avisoTipo) : ''}
 </section>`;

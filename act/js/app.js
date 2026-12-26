@@ -150,12 +150,10 @@ export function crearApp(env) {
     programar(() => { if (sono === yo) apagarSono(); }, SONO_MS);
   }
   // Los avisos («Oí Mi. Busca Sol») también se van solos.
-  // Cada aviso es de una nota: si la nota que toca cambia, ya no se muestra.
-  let aviso = 0, avisoTxt = '', avisoDe = '';
-  const notaDe = () => { const o = objetivo(); return o ? `${S.sesion.leccion.pasoIndice}:${o.i}` : ''; };
+  let aviso = 0, avisoTxt = '';
   function avisar(html) {
     const o = $('#oida-lec'), yo = ++aviso;
-    avisoTxt = html; avisoDe = notaDe();
+    avisoTxt = html;
     if (o) o.innerHTML = html;
     if (html) programar(() => { const e = $('#oida-lec'); if (yo !== aviso) return; avisoTxt = ''; if (e) e.innerHTML = ''; }, AVISO_MS);
   }
@@ -206,12 +204,6 @@ export function crearApp(env) {
   function mudo(ms) { S.micMudoHasta = Math.max(S.micMudoHasta, ahora() + ms); }
 
   // ---------- render ----------
-  // Llegó una versión nueva: se recarga en la pantalla de inicio, nunca a mitad de una clase.
-  let recargar = null;
-  function hayVersion(v, f) {
-    if (String(v) === String(env.version)) return;
-    if (S.vista === 'castillo') f(); else recargar = f;
-  }
   function render() {
     controlarMic();
     let html = '';
@@ -221,9 +213,8 @@ export function crearApp(env) {
     else if (S.vista === 'castillo') {
       html = ui.vistaCastillo({
         estrellas: totalEstrellas(), avatar: S.progreso.avatar ?? 0, mic: S.mic,
-        aviso: S.aviso, avisoTipo: S.avisoTipo, noGuarda: S.noGuarda, version: env.version || '',
+        aviso: S.aviso, avisoTipo: S.avisoTipo, noGuarda: S.noGuarda,
       });
-      if (recargar) { const f = recargar; recargar = null; f(); }
     }
     else if (S.vista === 'leccion') html = ui.vistaLeccion(datosLeccion());
     else if (S.vista === 'premio') html = ui.vistaPremio(S.premio);
@@ -516,7 +507,7 @@ export function crearApp(env) {
       titulo, progreso, musica: sonido.musica, mic: S.mic, fase: s.fase, consigna, notasPenta: vis,
       penta: { barras }, dedo: obj?.dedo ?? null, teclaOn: obj?.p ?? null, capa, demo, viaje, guia: !enClase(s),
       arrancaSola: arrancaSola(s), primera: notas[0].p, entra: s.entra,
-      teclado: { bien: sono?.k === 'bien' ? sono.p : '', mal: sono?.k === 'mal' ? sono.p : '', otra: !!obj && obj.i > 0 && notas[obj.i - 1].p === obj.p && hecho(obj.i - 1) }, aviso: avisoDe === notaDe() ? avisoTxt : '',
+      teclado: { bien: sono?.k === 'bien' ? sono.p : '', mal: sono?.k === 'mal' ? sono.p : '', otra: !!obj && obj.i > 0 && notas[obj.i - 1].p === obj.p && hecho(obj.i - 1) }, aviso: avisoTxt,
       fin: { estrellas: L.estrellasPaso(L.pasoIndice) }, ritmo: { vel: velocidad(), min: VEL.min, max: VEL.max },
       animar: !reducido,
     };
@@ -1028,7 +1019,7 @@ export function crearApp(env) {
       if (S.sesion && S.sesion.fase === 'ritmo') { S.sesion.fase = 'listo'; S.sesion.ritmo = null; }
       render();
     },
-    iniciarSesion, pedirMic, hayVersion,
+    iniciarSesion, pedirMic,
     // Al volver a la pantalla: pide otra vez la pantalla encendida y, si escuchaba, re-enciende el micrófono.
     reanudar() {
       anotar('visible', { en: donde() });
@@ -1062,9 +1053,8 @@ if (typeof document !== 'undefined' && document.getElementById('app')) {
   const scr = typeof screen !== 'undefined' ? screen : {};
   const info = { ua: nav.userAgent || '', pantalla: `${scr.width}x${scr.height}`, ventana: `${window.innerWidth}x${window.innerHeight}`, enMarco, navegacion };
   const enAppClaude = /\bClaude\//i.test(nav.userAgent || '') || /Claude-?App/i.test(nav.userAgent || '');
-  const version = document.documentElement.dataset.version || '';
   const app = crearApp({
-    version, raiz, storage, reducido, sesion, info, enAppClaude, paginaPropia: !enMarco && !enAppClaude, enlace: enMarco ? ENLACE_PRUEBA : location.href.split('#')[0], portapapeles: nav.clipboard || null,
+    raiz, storage, reducido, sesion, info, enAppClaude, paginaPropia: !enMarco && !enAppClaude, enlace: enMarco ? ENLACE_PRUEBA : location.href.split('#')[0], portapapeles: nav.clipboard || null,
     wakeLock: nav.wakeLock || null, permisos: nav.permissions || null, ahoraAbs: () => Date.now(),
     ahora: () => performance.now(),
     cuadro: (f) => requestAnimationFrame(f),
@@ -1078,10 +1068,6 @@ if (typeof document !== 'undefined' && document.getElementById('app')) {
   window.addEventListener('unhandledrejection', (ev) => app.anotar('error-promesa', { msg: String((ev.reason && (ev.reason.name || ev.reason.message)) || ev.reason || '') }));
   // Versión instalable: solo fuera de un marco y con https o localhost (en claude.ai no se registra).
   if (debeRegistrarSW({ enMarco, protocolo: location.protocol, host: location.hostname, hayServiceWorker: !!nav.serviceWorker })) {
-    nav.serviceWorker.addEventListener('message', (ev) => { if (ev.data && ev.data.version) app.hayVersion(ev.data.version, () => location.reload()); });
-    nav.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
-      app.anotar('sw-registrado', { version });
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => null); }); // la app instalada puede quedar abierta días
-    }, (e) => app.anotar('sw-error', { error: e && e.name }));
+    nav.serviceWorker.register('sw.js').then(() => app.anotar('sw-registrado'), (e) => app.anotar('sw-error', { error: e && e.name }));
   }
 }
