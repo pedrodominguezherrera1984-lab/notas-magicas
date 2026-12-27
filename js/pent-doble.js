@@ -1,5 +1,5 @@
 // Notas Mágicas · doble pentagrama para las dos manos: clave de Sol arriba y de Fa abajo, una nota por turno. Módulo ES puro.
-import { PENTA, TURQUESA, pent, layoutPenta } from './ui.js';
+import { PENTA, TURQUESA, pent, layoutPenta, alteracion } from './ui.js';
 import { globoDedo, pasoEn } from './manos.js';
 
 const BAJO = 150, TINTA = '#111015';
@@ -29,6 +29,7 @@ export function pentDoble(notas, { act = 0, soloIzq: solo } = {}) {
     s += `<g class="nota${i < act ? ' hecho' : i === act ? ' act' : ''}">`;
     if (i === act) s += `<circle cx="${x}" cy="${y}" r="34" fill="${TURQUESA}" opacity=".3"/>`;
     for (const [fuera, k] of [[paso <= -2, -2], [paso >= 10, 10]]) if (fuera) s += `<line x1="${x - rx - 14}" x2="${x + rx + 14}" y1="${175 - 12.5 * k + dy}" y2="${175 - 12.5 * k + dy}" stroke="${TINTA}" stroke-width="3"/>`;
+    s += alteracion(x, y, n.p, TINTA);
     s += `<line x1="${tx}" x2="${tx}" y1="${y}" y2="${up ? y - tallo : y + tallo}" stroke="${color}" stroke-width="4.6"/>`;
     s += `<ellipse cx="${x}" cy="${y}" rx="26" ry="${ry + 7.5}" transform="rotate(-20 ${x} ${y})" fill="${color}" stroke="${TINTA}" stroke-width="2"/>`;
     s += `<text class="letra-nota" x="${x}" y="${y + 9.5}" text-anchor="middle" font-size="27" font-weight="900" font-family="Nunito,system-ui" fill="${l === 'E' && i >= act ? '#2b1140' : '#fff'}">${l}</text></g>`;

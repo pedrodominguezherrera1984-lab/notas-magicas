@@ -1,10 +1,11 @@
 // Notas Mágicas · avance para papá. Se guarda solo en el aparato ('nm:avance'): días, segundos, notas y canciones.
 import { esc, nombreNota } from './ui.js';
 import { COLORES, letra } from './notas.js';
+import { REPERTORIO } from './repertorio.js';
 
 export const CLAVE_AVANCE = 'nm:avance';
 const PAUSA_MS = 60000; // más de un minuto sin eventos no cuenta como tiempo tocando
-const DIAS_GUARDADOS = 60, TOTAL_CANCIONES = 6;
+const DIAS_GUARDADOS = 60, TOTAL_CANCIONES = REPERTORIO.filter((c) => !c.porConfirmar).length;
 
 const dia = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function leer(storage) {

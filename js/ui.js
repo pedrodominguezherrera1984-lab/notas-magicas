@@ -71,6 +71,11 @@ function puntaGlobo(p) {
 }
 const LINEAS = (x1, x2) => [0, 1, 2, 3, 4].map((i) => `<line x1="${x1}" x2="${x2}" y1="${75 + 25 * i}" y2="${75 + 25 * i}" stroke="${TINTA}" stroke-width="${i % 4 ? 1.6 : 2.8}"/>`).join('');
 const TINTA = '#111015';
+// El ♯ o ♭ delante de la cabeza.
+export function alteracion(x, y, p, f) {
+  const m = /^[A-G]([#b])/.exec(p);
+  return m ? `<text x="${x - PENTA.rx - (m[1] === '#' ? 27 : 25)}" y="${y + (m[1] === '#' ? 10 : 8)}" font-size="30" font-weight="900" fill="${f}">${m[1] === '#' ? '♯' : '♭'}</text>` : '';
+}
 // Una nota: óvalo, plica y, si va fuera de las líneas, su rayita.
 function figura(x, p, dur, f, izq = false) {
   const { rx, ry, tallo } = PENTA, paso = pasoEn(p, izq), y = 175 - 12.5 * paso, up = paso < 4, larga = (dur || 1) >= 2;
@@ -78,6 +83,7 @@ function figura(x, p, dur, f, izq = false) {
   if (paso <= -2) s += `<line x1="${x - rx - 10}" x2="${x + rx + 10}" y1="200" y2="200" stroke="${f}" stroke-width="3"/>`;
   if (paso >= 10) s += `<line x1="${x - rx - 10}" x2="${x + rx + 10}" y1="50" y2="50" stroke="${f}" stroke-width="3"/>`;
   s += `<line x1="${up ? x + rx - 2.5 : x - rx + 2.5}" x2="${up ? x + rx - 2.5 : x - rx + 2.5}" y1="${y}" y2="${up ? y - tallo : y + tallo}" stroke="${f}" stroke-width="4.6"/>`;
+  s += alteracion(x, y, p, f);
   return s + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(-20 ${x} ${y})" fill="${larga ? '#fff' : f}" stroke="${f}" stroke-width="${larga ? 6 : 2.5}"/>`;
 }
 
@@ -124,8 +130,6 @@ export function pent(notas, o = {}) {
     s += `<g class="nota${st ? ' ' + st : ''}" style="--i:${i}">`;
     if (o.guia && st === 'act') s += `<circle cx="${x}" cy="${y}" r="27" fill="${TURQUESA}" opacity=".25"/>`;
     s += o.color && PEGATINAS[p] && (!st || st === 'act') ? bolita(x, p) : figura(x, p, dur, f);
-    if (/^[A-G]#/.test(p)) s += `<text x="${x - rx - 27}" y="${y + 10}" font-size="30" font-weight="900" fill="${f}">♯</text>`;
-    else if (/^[A-G]b/.test(p)) s += `<text x="${x - rx - 25}" y="${y + 8}" font-size="30" font-weight="900" fill="${f}">♭</text>`;
     s += conMano(n) ? globo(x, p, dedo) : numeroDedo(x, p, dedo);
     if (o.guia && st === 'act') s += `<text class="nombre-nota" x="${x}" y="${o.color ? Math.max(PENTA.nombreY, y + 47) : PENTA.nombreY}" text-anchor="middle" font-size="${PENTA.nombreFont}" font-weight="900" font-family="Nunito,system-ui" fill="#fff">${nombreNota(p)}</text>`;
     s += '</g>';
@@ -137,6 +141,8 @@ export function pent(notas, o = {}) {
 export const VIAJE = { barra: 205, pulso: 80, ancho: 520 };
 // notas: [{p, dur, st, dedo}]; pulsos: en qué pulso cae cada nota; total: pulsos de la pieza; pos: pulso que está en la barra (negativo = entrada).
 export function pentViaje(notas, { pulsos, total, pos = 0 }) {
+  // Con corcheas, más aire: las cabezas (52) no se montan; si además hay ♯/♭, el signo necesita sitio propio.
+  VIAJE.pulso = !notas.some((n) => n.dur < 1) ? 80 : notas.some((n) => /[#b]/.test(n.p.slice(1))) ? 160 : 112;
   const y0 = 75, tinta = TINTA, { barra, pulso, ancho } = VIAJE;
   const conIzq = notas.some((n) => n.mano === 'i'), dos = conIzq && notas.some((n) => n.mano !== 'i'), BAJO = 180;
   const dyDe = (n) => (dos && n.mano === 'i' ? BAJO : 0);
@@ -242,7 +248,7 @@ export function teclado(on, dedo = null, o = {}) {
   for (let m = desde; m <= hasta; m++) {
     if (!ES_NEGRA[m % 12]) continue;
     const p = midiAP(m);
-    t += `<div class="t-ng${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[p[0]]} sostenido" style="left:${pct(centro(m))};width:${pct(ancho * TECLADO.anchoNegra)}">${m === onM ? `<span class="nombre-tecla">${nombreNota(p)}</span>` : ''}</div>`;
+    t += `<div class="t-ng${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[p[0]]} sostenido" style="left:${pct(centro(m))};width:${pct(ancho * TECLADO.anchoNegra)}">${m === onM || m === demoM ? `<span class="nombre-tecla">${nombreNota(m === onM ? on : o.demo.p)}</span>` : ''}</div>`;
   }
   if (demoM != null) {
     // la mano mide 7 teclas de ancho; su primer dedo va en x = 1 tecla

@@ -1,5 +1,5 @@
 // Notas Mágicas · repertorio de canciones (dominio público) partido en pedacitos. Módulo ES puro.
-import { CANCIONES, NOMBRES, ponerDedos, pAMidi, midiAP } from './notas.js';
+import { CANCIONES, NOMBRES, ponerDedos, pAMidi } from './notas.js';
 
 // 'C D G:2 A:.5' -> notas (sin octava = 4; dur en pulsos).
 const lee = (txt) => txt.split(' ').map((x) => {
@@ -57,10 +57,10 @@ export const REPERTORIO = [
     'E E E E D C:2', // de-ba-jo del a-gua
   ], { porConfirmar: true }),
   cancion('alegria', 'Oda a la alegría', '🎻', 100, [
-    'E E F G G F E D', // Es-cu-cha her-ma-no la can-
-    'C C D E E:1.5 D:.5 D:2', // ción de la_a-le-grí-a
-    'E E F G G F E D', // el can-to_a-le-gre del que_es-
-    'C C D E D:1.5 C:.5 C:2', // pe-ra_un nue-vo dí-a
+    'E E F G G F E D C C D E E:1.5 D:.5 D:2', // Es-cu-cha her-ma-no la can-ción de la_a-le-grí-a
+    'E E F G G F E D C C D E D:1.5 C:.5 C:2', // el can-to_a-le-gre del que_es-pe-ra_un nue-vo dí-a
+    'D D E C D E:.5 F:.5 E C D E:.5 F:.5 E D C D G:2', // la parte del medio
+    'E E F G G F E D C C D E D:1.5 C:.5 C:2', // vuelta: el can-to_a-le-gre…
   ]),
   cancion('pinpon', 'Pin Pon', '🧸', 96, [
     'G E E F D D D:2', // Pin Pon es un mu-ñe-co
@@ -68,6 +68,19 @@ export const REPERTORIO = [
     'G E E F D D D:2', // se la-va la ca-ri-ta
     'C E G G E E C:2', // con a-gua y con ja-bón
   ], { porConfirmar: true }),
+  cancion('mary', 'Mary had a little lamb', '🐑', 90, [
+    'E D C D E E E:2', // Ma-ry had a lit-tle lamb
+    'D D D:2 E G G:2', // lit-tle lamb, lit-tle lamb
+    'E D C D E E E E', // Ma-ry had a lit-tle lamb, its
+    'D D E D C:2 C:2', // fleece was white as snow
+  ]),
+  // A, B y la primera frase de A para cerrar. Teclas negras: Mi bemol (Eb5) y Sol sostenido (G#4).
+  cancion('elisa', 'Para Elisa', '🎹', 72, [
+    'E5:.5 Eb5:.5 E5:.5 Eb5:.5 E5:.5 B:.5 D5:.5 C5:.5 A:1.5 C:.5 E:.5 A:.5 B:1.5 E:.5 G#:.5 B:.5 C5:1.5',
+    'E:.5 E5:.5 Eb5:.5 E5:.5 Eb5:.5 E5:.5 B:.5 D5:.5 C5:.5 A:1.5 C:.5 E:.5 A:.5 B:1.5 E:.5 C5:.5 B:.5 A:1.5',
+    'B:.5 C5:.5 D5:.5 E5:1.5 G:.5 F5:.5 E5:.5 D5:1.5 F:.5 E5:.5 D5:.5 C5:1.5 E:.5 D5:.5 C5:.5 B:1.5 E:.5 E5:.5 E:.5 E5:.5',
+    'E5:.5 Eb5:.5 E5:.5 Eb5:.5 E5:.5 B:.5 D5:.5 C5:.5 A:1.5',
+  ]),
 ];
 
 // id o el objeto de la canción (las que escribió papá): sin pedacitos, se cortan de a 6 notas.
@@ -82,7 +95,7 @@ function buscar(id) {
 
 // Izquierda: una octava abajo. En posición Do-Sol: meñique=Do ... pulgar=Sol; si se sale, se calcula en espejo de la derecha.
 function izquierda(notas) {
-  const bajas = notas.map((x) => ({ ...x, p: midiAP(pAMidi(x.p) - 12).replace('A#', 'Bb'), mano: 'i' }));
+  const bajas = notas.map((x) => ({ ...x, p: x.p.replace(/\d$/, (o) => o - 1), mano: 'i' }));
   const FIJA = { C3: 5, D3: 4, E3: 3, F3: 2, G3: 1 };
   if (bajas.every((x) => FIJA[x.p])) return bajas.map((x) => ({ ...x, dedo: FIJA[x.p] }));
   const BL = 'CDEFGAB';
@@ -93,10 +106,20 @@ function izquierda(notas) {
   return bajas.map((x, i) => ({ ...x, dedo: espejo[i].dedo }));
 }
 
+// Una tecla negra pegada a su blanca (Mi♭-Mi) se toca con el dedo de al lado, no con el mismo.
+function vecinas(ns, paso) {
+  ns.forEach((n, i) => {
+    if (n.p[1] !== 'b') return;
+    const b = [ns[i - 1], ns[i + 1]].find((v) => v && v.p === n.p[0] + n.p.at(-1));
+    if (b && b.dedo + paso >= 1 && b.dedo + paso <= 5) n.dedo = b.dedo + paso;
+  });
+  return ns;
+}
+
 // Pedacitos ya puestos en la mano pedida. Las dos: se turnan las frases.
 function trozosPara(c, mano) {
-  const der = c.id === 'estrellita' ? c.notas : ponerDedos(c.notas.map((x) => ({ ...x })));
-  const izq = izquierda(c.notas);
+  const der = c.id === 'estrellita' ? c.notas : vecinas(ponerDedos(c.notas.map((x) => ({ ...x }))), -1);
+  const izq = vecinas(izquierda(c.notas), 1);
   let k = 0;
   return c.trozos.map((t, i) => {
     const de = k; k += t.length;
@@ -113,8 +136,8 @@ export function cancionPara(id, mano = 'd') {
 
 export function notasNuevas(id, aprendidas = []) {
   const sabe = new Set(aprendidas.map(pAMidi));
-  const m = new Set(buscar(id).notas.map((x) => pAMidi(x.p)).filter((x) => !sabe.has(x)));
-  return [...m].sort((a, b) => a - b).map((x) => midiAP(x).replace('A#', 'Bb'));
+  const m = new Map(buscar(id).notas.map((x) => [pAMidi(x.p), x.p])); // como está escrita (Mi♭, no Re♯)
+  return [...m].filter(([x]) => !sabe.has(x)).sort(([a], [b]) => a - b).map(([, p]) => p);
 }
 
 const nombre = (p) => NOMBRES[p[0]] + (p[1] === 'b' ? '♭' : p[1] === '#' ? '♯' : '');

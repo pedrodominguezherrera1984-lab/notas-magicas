@@ -14,6 +14,7 @@ export const PARADAS = [
   can('pinpon', '🧸', 'Pin Pon', '🎈'),
   lec('l2', 'i', 'Fa y Sol', '🍭'), lec('l2', 'a', 'Fa y Sol', '🐬'),
   lec('l3', 'd', 'La', '🐞'), lec('l3', 'i', 'La', '🌻'), lec('l3', 'a', 'La', '🧁'),
+  can('mary', '🐑', 'Mary had a little lamb', '🌷'), can('elisa', '🎹', 'Para Elisa', '🦢'),
 ];
 
 // Canción: la completa. Lección: promedio de lo hecho en «aprende» (derecha: los pasos de LECCIONES;

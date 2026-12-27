@@ -156,6 +156,8 @@ div.pill{min-height:max(40px,calc(var(--u)*5))}
 .fase-intro .d-nombre .nueva .nombre-tecla{opacity:1;bottom:auto;top:7%;z-index:4;background:#2b1140;color:#fff;border-radius:7px;padding:.14em .42em .2em;font-size:clamp(17px,7cqh,34px)}
 .d-negras .t-ng.juntas{background:linear-gradient(180deg,#0f7f78,#159b91)}
 .fase-intro .d-on .t-bl.nueva{background:linear-gradient(180deg,#27dcae,#9ff3da 60%,#d9fbf0)}
+.fase-intro .d-on .t-ng.nueva{background:linear-gradient(180deg,#0f7f78,#27dcae)}
+.t-ng.on,.t-ng.nueva{z-index:3}
 .fase-intro .t-bl,.fase-intro .t-ng{transition:filter .4s}
 .d-oscuro .t-bl:not(.nueva),.d-oscuro .t-ng{filter:brightness(.42)}
 .pone{position:absolute;top:0;bottom:0;pointer-events:none;z-index:3;overflow:visible}
