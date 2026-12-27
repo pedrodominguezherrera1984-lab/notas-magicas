@@ -1,5 +1,7 @@
 // Notas Mágicas · «Agregar canción» y «Revisa antes de guardar» (pantallas 22 y 23): vistas, lectura del archivo y texto para corregir.
 import { esc, pent, previa } from './ui.js';
+import { bola } from './colores.js';
+import { leerHoja } from './leer-hoja.js';
 import { parsearNotas, simplificar, letra, NOMBRES } from './notas.js';
 import { importarMIDI, importarMusicXML } from './importar.js';
 import { transcribirSinCongelar } from './transcribir.js';
@@ -14,22 +16,58 @@ const archivo = (tipo, accept, ico, t, sub, c = '') => `<label class="parte ${c}
 export function vistaAgregar({ aviso = '', leyendo = false } = {}) {
   return `<section class="vista v-agregar">${barra('ir-canciones', 'Agregar canción')}${leyendo ? '<p class="duda" role="status">⏳ Leyendo el archivo… puede tardar un poco.</p>' : ''}${aviso ? `<p class="duda" role="alert">⚠️ ${esc(aviso)}</p>` : ''}<div class="vias">
   <button class="parte" data-accion="via-escribir">${texto('✍️', 'Escribir las notas', 'Do Re Mi o C D E')}</button>
-  ${archivo('foto', 'image/*', '📄', 'Foto de la hoja de la profe', 'Puntos de colores y letras')}
+  ${archivo('hoja', 'image/*', '📄', 'Foto de la hoja de la profe', 'La app lee los puntos y las letras')}
   ${archivo('foto', 'image/*', '🎼', 'Foto de una partitura', 'Pentagrama impreso')}
   ${archivo('archivo', '', '📁', 'Subir un archivo', 'MIDI o MusicXML')}
   ${archivo('audio', 'audio/*,video/*', '🎬', 'Desde un video o audio', 'Una sola melodía; puede fallar', 'prueba')}</div></section>`;
 }
 
 const laFoto = (url) => `<div class="foto"><img src="${esc(url)}" alt="Foto de la hoja"><small>Foto de la hoja</small></div>`;
+const laFotoGrande = (url, grande) => `<button class="foto${grande ? ' grande' : ''}" data-accion="hoja-foto" aria-label="${grande ? 'achicar' : 'ampliar'} la foto"><img src="${esc(url)}" alt="Foto de la hoja"><small>${grande ? 'Toca para volver' : '🔍 Toca para ampliar'}</small></button>`;
 const campoNombre = (nombre) => `<label>Nombre<input id="papa-nombre" data-campo="nombre" maxlength="40" value="${esc(nombre)}" placeholder="Mi canción" autocomplete="off"></label>`;
 
 // La foto al lado del campo para escribir mirándola.
-export function vistaFoto({ foto, nombre, texto: t }) {
+export function vistaFoto({ foto, nombre, texto: t, sinLeer = false }) {
   return `<section class="vista v-agregar v-revisa">${barra('volver-agregar', 'Escribe las notas')}<div class="revisa con-foto">${laFoto(foto)}<div class="rev-der"><div class="rev-cuerpo">
-  <p class="duda">La app todavía no lee la foto sola: escribe las notas mirándola.</p>${campoNombre(nombre)}
+  <p class="duda">${sinLeer ? 'No pude leer esta hoja: escribe las notas mirándola, o toma otra foto de frente y con buena luz.' : 'La app todavía no lee la foto sola: escribe las notas mirándola.'}</p>${campoNombre(nombre)}
   <label>Notas<textarea id="papa-texto" data-campo="texto" rows="3" placeholder="Do Do Sol Sol La La Sol-" autocomplete="off" spellcheck="false">${esc(t)}</textarea></label>
   <div id="papa-previa" class="previa">${previa(t, parsearNotas(t))}</div></div>
   <div class="fila"><button class="btn btn-rosa" data-accion="revisar-escrito">Revisar ▶</button></div></div></div></section>`;
+}
+
+// Lo leído en la hoja -> notas para revisar. Letra sin raya: la del centro (no se supone otra cosa). Las letras a mano llevan «?».
+export function notasDeHoja(filas) {
+  return filas.flatMap((fila, f) => fila.map((c) => ({ p: c.l + (c.arriba ? '5' : '4'), dur: 1, f, ...(c.punto ? {} : { duda: true }) })));
+}
+export const leerFoto = ({ data, w, h }) => notasDeHoja(leerHoja(data, w, h));
+
+// Los píxeles de la foto, reducida: el lado corto queda en 924 puntos.
+export async function pixelesDe(url) {
+  const img = new Image();
+  await new Promise((ok, mal) => { img.onload = ok; img.onerror = () => mal(new Error('foto dañada')); img.src = url; });
+  const k = Math.min(1, 924 / Math.min(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0, w, h);
+  return { data: g.getImageData(0, 0, w, h).data, w, h };
+}
+
+const fila12 = (oct) => ['C', 'D', 'E', 'F', 'G', 'A', 'B'].map((l) => `<button class="n" data-accion="hoja-pone" data-p="${l}${oct}" aria-label="${NOMBRES[l]} ${oct}">${bola(l + oct)}</button>`).join('');
+
+// La pantalla de revisar lo que se leyó (maqueta leer-foto): renglón por renglón, como la hoja.
+export function vistaHoja({ foto, grande = false, nombre = '', notas, sel = -1, sonando = false, noGuarda = false }) {
+  const filas = [];
+  notas.forEach((n, i) => {
+    (filas[n.f] ||= []).push(`<button class="n${n.duda ? ' ojo' : ''}${i === sel ? ' sel' : ''}" data-accion="hoja-nota" data-i="${i}" aria-label="nota ${i + 1}: ${NOMBRES[letra(n.p)]}${n.duda ? ', por revisar' : ''}">${bola(n.p)}</button>`);
+  });
+  const dudas = notas.filter((n) => n.duda).length;
+  const n = notas[sel], negra = n && /^[CDFGA]/.test(n.p);
+  const elige = n && `<div class="elige"><b>Nota ${sel + 1}: ${bola(n.p)} Toca la correcta</b><div class="fil">${fila12(4)}</div><div class="fil">${fila12(5)}</div><div class="fila"><button class="btn" data-accion="hoja-negra"${negra ? '' : ' disabled'}>♯ Negra</button><button class="btn" data-accion="hoja-mas">＋ Falta una</button><button class="btn" data-accion="hoja-quita">🗑 Quitar</button><button class="btn btn-rosa" data-accion="hoja-nota" data-i="${sel}">✓ Listo</button></div></div>`;
+  const aviso = `Compara cada renglón con la foto: puede faltar o sobrar alguna. ${dudas > 1 ? `Las ${dudas} con «?» son las más dudosas. ` : dudas ? 'La del «?» es la más dudosa. ' : ''}Toca cualquiera para cambiarla.`;
+  return `<section class="vista v-agregar v-revisa v-hoja">${barra('volver-agregar', 'Revisa antes de guardar')}<div class="revisa con-foto">${laFotoGrande(foto, grande)}<div class="rev-der"><div class="rev-cuerpo">
+  <h2>Esto fue lo que leí <small>(${notas.length} notas)</small></h2>${campoNombre(nombre)}${elige || `<p class="duda">${aviso}</p>`}${filas.filter(Boolean).map((f) => `<div class="fil">${f.join('')}</div>`).join('')}</div>
+  ${noGuarda ? '<p class="duda mal" role="alert">⚠️ No se pudo guardar en este aparato. La canción NO quedó guardada: libera espacio o sal del modo privado y toca otra vez.</p>' : ''}
+  <div class="fila"><button class="btn" data-accion="oir-nueva">${sonando ? '⏹ Parar' : '🔊 Oírla'}</button><button class="btn btn-rosa" data-accion="guardar-nueva"${notas.length ? '' : ' disabled'}>💾 Guardar canción</button></div></div></div></section>`;
 }
 
 export function vistaRevisa({ foto = '', nombre = '', notas, avisos = [], sonando = false, noGuarda = false }) {

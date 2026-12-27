@@ -2,7 +2,7 @@
 // Solo se registra en una página propia con https (o localhost), nunca dentro de claude.ai (ver js/app.js).
 // Al cambiar archivos de la app: añadirlos aquí y correr `node herramientas/version.mjs N`, que pone la versión aquí y en index.html.
 // Cada archivo se pide con ?v=N (lo pone index.html con su importmap): una página nunca mezcla archivos de dos versiones.
-const N = 28;
+const N = 29;
 const VERSION = 'nm-v' + N;
 const ARCHIVOS = [
   './',
@@ -15,6 +15,7 @@ const ARCHIVOS = [
   'js/camino.js',
   'js/colores.js',
   'js/importar.js',
+  'js/leer-hoja.js',
   'js/transcribir.js',
   'js/vistas-agregar.js',
   'js/estrellas.js',

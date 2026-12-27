@@ -1,7 +1,7 @@
 // Notas Mágicas · control de pantallas, entradas (micrófono y teclado en pantalla) y sonido.
 // crearApp recibe todo lo del navegador por parámetro, así se prueba en Node con un DOM falso.
 import { Oido } from './detector.js';
-import { CANCIONES, pAMidi, midiAP, letra, nuevaCancion, parsearNotas } from './notas.js';
+import { CANCIONES, pAMidi, midiAP, letra, nuevaCancion, parsearNotas, simplificar } from './notas.js';
 import { Leccion, ModoRitmo, LECCIONES, TODOS_LOS_PASOS, CLAVE_PROGRESO, cargarProgreso, guardarProgreso, pasoRepaso, pendiente } from './leccion.js';
 import { guionDemo, guionAcompana } from './demo.js';
 import { crearVoz } from './voz.js';
@@ -99,7 +99,7 @@ export function crearApp(env) {
     programar = (f, ms) => setTimeout(f, ms), cancelar = (id) => clearTimeout(id),
     cuadro = (f) => setTimeout(f, 16), cancelarCuadro = (id) => clearTimeout(id),
     reducido = false, wakeLock = null, permisos = null, ahoraAbs = () => Date.now(),
-    info = null, portapapeles = null, compartir = null, decodificar, crearURL = (f) => URL.createObjectURL(f), soltarURL = (u) => URL.revokeObjectURL(u), enlace = ENLACE_PRUEBA, enAppClaude = false,
+    info = null, portapapeles = null, compartir = null, decodificar, crearURL = (f) => URL.createObjectURL(f), soltarURL = (u) => URL.revokeObjectURL(u), enlace = ENLACE_PRUEBA, enAppClaude = false, leerPixeles = null,
   } = env;
   // Solo pruebas antiguas: dejan que el teclado de la pantalla cuente y saltan la sincronización. El navegador nunca los pasa.
   const pruebaToques = !!env.pruebaToques;
@@ -305,8 +305,8 @@ export function crearApp(env) {
     else if (S.vista === 'canciones') html = v23.canciones(S.progreso.estrellas, S.canciones);
     else if (S.vista === 'papa') html = ui.vistaPapa(datosPapa());
     else if (S.vista === 'agregar') html = ag.vistaAgregar(S.agregar);
-    else if (S.vista === 'agregar-foto') html = ag.vistaFoto({ foto: S.foto, nombre: S.papa.nombre, texto: S.papa.texto });
-    else if (S.vista === 'revisar') html = ag.vistaRevisa({ ...S.nuevo, foto: S.foto, nombre: S.papa.nombre, sonando: !!sonando, noGuarda: S.noGuarda });
+    else if (S.vista === 'agregar-foto') html = ag.vistaFoto({ foto: S.foto, nombre: S.papa.nombre, texto: S.papa.texto, sinLeer: S.sinLeer });
+    else if (S.vista === 'revisar') html = (S.nuevo?.hoja ? ag.vistaHoja : ag.vistaRevisa)({ ...S.nuevo, foto: S.foto, nombre: S.papa.nombre, sonando: !!sonando, noGuarda: S.noGuarda });
     else if (S.vista === 'familia') html = ui.vistaFamilia({ ...S.papa, codigoFamilia: familia.codigo, estado: familia.estado });
     raiz.innerHTML = html;
     if (S.vista === 'camino') $('.stop.aqui')?.scrollIntoView?.({ block: 'center' });
@@ -916,6 +916,8 @@ export function crearApp(env) {
   // Lo que se eligió en el selector de archivos.
   async function archivo(tipo, file) {
     if (!file || S.vista !== 'agregar' || S.agregar.leyendo) return;
+    if (tipo === 'hoja') return leerLaHoja(file);
+    S.sinLeer = false;
     if (tipo === 'foto') {
       if (file.size > ag.MAX_ARCHIVO) { S.agregar.aviso = 'La foto pesa más de 10 MB. Prueba con una más pequeña.'; return render(); }
       soltarFoto();
@@ -939,6 +941,42 @@ export function crearApp(env) {
     S.papa.nombre = res.nombre;
     S.noGuarda = !storageFunciona(storage);
     ir('revisar');
+  }
+  // La hoja de la profe: la app la lee en el aparato; si no puede, queda la foto para escribir las notas mirándola.
+  async function leerLaHoja(file) {
+    if (file.size > ag.MAX_ARCHIVO) { S.agregar.aviso = 'La foto pesa más de 10 MB. Prueba con una más pequeña.'; return render(); }
+    const turno = ++turnoArchivo, sigue = () => turno === turnoArchivo && S.vista === 'agregar';
+    soltarFoto();
+    const url = S.foto = crearURL(file);
+    S.agregar = { aviso: '', leyendo: true };
+    render();
+    let notas = [], danada = false;
+    try {
+      const px = await (leerPixeles || ag.pixelesDe)(url);
+      await new Promise((ok) => setTimeout(ok, 30)); // que se alcance a ver «Leyendo…»
+      if (sigue()) notas = ag.leerFoto(px);
+    } catch (e) { danada = /dañada/.test(e?.message); anotar('agregar-error', { tipo: 'hoja', error: e?.message || '' }); }
+    if (!sigue()) return;
+    if (danada) { soltarFoto(); S.agregar = { aviso: 'No pude abrir esa foto. Prueba con otra.', leyendo: false }; return render(); }
+    S.agregar = { aviso: '', leyendo: false };
+    S.sinLeer = notas.length < 3;
+    if (S.sinLeer) return ir('agregar-foto');
+    S.nuevo = { hoja: true, notas, sel: -1, tempo: 72, avisos: [] };
+    S.noGuarda = !storageFunciona(storage);
+    ir('revisar');
+  }
+  // Cambios sobre lo leído. La lista se queda donde estaba al cerrar el selector.
+  function editarHoja(cambia) {
+    const H = S.nuevo;
+    if (!H?.hoja) return;
+    callarNueva(); sonido.silenciar();
+    const caja = () => (typeof raiz.querySelector === 'function' ? raiz.querySelector('.rev-cuerpo') : null);
+    const antes = H.sel;
+    if (antes < 0) H.scroll = caja()?.scrollTop || 0;
+    cambia(H);
+    render();
+    const c = caja();
+    if (c) c.scrollTop = H.sel < 0 ? H.scroll || 0 : 0;
   }
   function oirNueva() {
     if (sonando) { callarNueva(); sonido.silenciar(); return render(); }
@@ -974,7 +1012,9 @@ export function crearApp(env) {
     if (!S.nuevo) return null; // 2.º toque de un toque doble
     const nombre = (S.papa.nombre || '').trim().slice(0, 40) || 'Mi canción';
     const antes = S.canciones;
-    const c = { id: 'papa-' + Date.now(), nombre, emoji: '🎵', tempo: S.nuevo.tempo || 72, notas: S.nuevo.notas, conLeccion: false };
+    if (!S.nuevo.notas.length) return null;
+    const notas = S.nuevo.hoja ? simplificar(S.nuevo.notas.map(({ p, dur }) => ({ p, dur }))) : S.nuevo.notas;
+    const c = { id: 'papa-' + Date.now(), nombre, emoji: '🎵', tempo: S.nuevo.tempo || 72, notas, conLeccion: false };
     callarNueva(); sonido.silenciar();
     if (!meterCancion(c)) { S.canciones = antes; render(); return null; }
     familia.sincronizar();
@@ -1179,6 +1219,12 @@ export function crearApp(env) {
     'via-escribir'() { S.papa.tab = 'escribir'; abrirPapa(); },
     'revisar-escrito'() { revisarEscrito(); },
     'oir-nueva'() { oirNueva(); },
+    'hoja-nota'(d) { editarHoja((H) => { H.sel = H.sel === Number(d.i) ? -1 : Number(d.i); }); },
+    'hoja-pone'(d) { editarHoja((H) => { const n = H.notas[H.sel]; if (!n) return; n.p = d.p; delete n.duda; H.sel = -1; }); },
+    'hoja-foto'() { if (S.nuevo?.hoja) { S.nuevo.grande = !S.nuevo.grande; render(); } },
+    'hoja-negra'() { editarHoja((H) => { const n = H.notas[H.sel]; if (!n || !/^[CDFGA]/.test(n.p)) return; n.p = n.p[1] === '#' ? n.p[0] + n.p.slice(2) : n.p[0] + '#' + n.p.slice(-1); delete n.duda; }); },
+    'hoja-mas'() { editarHoja((H) => { const n = H.notas[H.sel]; if (!n || H.notas.length >= 200) return; H.notas.splice(H.sel + 1, 0, { p: n.p, dur: 1, f: n.f }); H.sel += 1; }); },
+    'hoja-quita'() { editarHoja((H) => { H.notas.splice(H.sel, 1); H.sel = -1; }); },
     'corregir-nueva'() { corregirNueva(); },
     'guardar-nueva'() { return guardarNueva(); },
     castillo() { S.papa.intento = (S.papa.intento || 0) + 1; S.papa.uniendo = false; S.elegir = null; S.sinc.destino = null; pararRelojSinc(); if (S.vista === 'papa' || S.vista === 'sincronizar') detenerMic(); ir('castillo'); },

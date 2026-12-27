@@ -625,3 +625,22 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 @media (max-width:600px),(max-height:430px){.p-col .paso:has(.bolas){gap:5px;padding-inline:6px}.p-col .paso:has(.bolas) b{font-size:17px;white-space:nowrap}.p-col .paso:has(.bolas) .p-ico{width:30px;min-width:30px}
   .p-col .paso .bolas{gap:2px}.p-col .paso .bolas .bola{width:23px;height:23px;font-size:14px}.p-col .paso:has(.bolas) .estrella{font-size:17px;flex:none}}
 @media (orientation:landscape) and (max-height:430px){.v-leccion.fase-intro .prog{flex:0 0 90px;width:90px;margin-left:auto}}
+
+/* v29: revisar lo que se leyó de la hoja (maqueta leer-foto) */
+.v-hoja .fil{display:flex;flex-wrap:wrap;gap:10px;background:#fff;border-radius:18px;padding:10px 12px}
+.v-hoja .n{position:relative;width:58px;height:58px;display:grid;place-items:center;border-radius:50%;background:none;padding:0;flex:none}
+.v-hoja .n .bola{width:52px;height:52px;font-size:28px}
+.v-hoja .n.ojo{outline:4px dashed #f08c00;outline-offset:1px}
+.v-hoja .n.ojo::after{content:'?';position:absolute;right:-4px;top:-6px;background:#f08c00;color:#fff;font:900 16px/22px Nunito,system-ui,sans-serif;width:22px;height:22px;border-radius:50%}
+.v-hoja .n.sel{outline:5px solid var(--rosa)}
+.v-hoja .elige{background:#fff;border-radius:18px;padding:12px;box-shadow:0 8px 26px #0004;display:flex;flex-direction:column;gap:10px}
+.v-hoja .elige .fil{padding:0;gap:8px}.v-hoja .elige b{font-size:20px}.v-hoja .elige .fila{flex-wrap:wrap}
+@media (max-height:500px),(max-width:600px){.v-hoja .n{width:44px;height:44px}.v-hoja .n .bola{width:38px;height:38px;font-size:21px}.v-hoja .fil{gap:8px;padding:8px}.v-hoja .elige{padding:6px;gap:6px}.v-hoja .elige b{font-size:15px}.v-hoja .elige .fil{gap:6px}.v-hoja .n.ojo::after{width:16px;height:16px;line-height:16px;font-size:12px}.v-hoja .elige .btn{font-size:15px;padding:6px 10px;min-height:44px}}
+.v-hoja .elige .fil{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));justify-items:center}
+@media (max-height:500px){.v-hoja .rev-cuerpo:has(.elige)>label{display:none}}
+.v-hoja button.foto{border:0;background:none;font:inherit;font-weight:800;color:inherit;padding:0;cursor:zoom-in}
+.v-hoja button.foto.grande{position:fixed;inset:0;z-index:30;background:#1b1230f2;color:#fff;padding:12px;cursor:zoom-out}
+.v-hoja button.foto.grande img{max-width:100%;max-height:calc(100% - 28px);transform:none}
+.v-hoja .elige b .bola{display:inline-grid;width:32px;height:32px;font-size:18px;vertical-align:middle;margin:0 4px}
+.v-hoja .elige .btn:disabled{opacity:.4}
+@media (max-height:500px){.v-hoja .elige b{display:block}.v-hoja .elige b .bola{width:24px;height:24px;font-size:14px}}
