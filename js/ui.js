@@ -421,7 +421,7 @@ export function vistaPremio({ siguiente = '', titulo = '¡Muy bien!', estrellas 
     <div class="premio-centro"><div class="estrella grandes">${estrellasTxt(estrellas)}</div><div class="sticker">${sticker}</div>${extra ? `<div class="suave">${esc(extra)}</div>` : ''}</div>
     <div class="medidores"><div class="suave">Hoy mejoraste en:</div>${med('🖐️', 'Dedos', objetivos.dedos)}${med('🎼', 'Leer', objetivos.leer)}${med('🎵', 'Tocar', objetivos.tocar)}</div>
   </div>
-  <div class="fila abajo"><button class="btn btn-xl" data-accion="otra-vez">🔁 Otra vez</button>${siguiente ? `<button class="btn btn-xl" data-accion="volver">🏰 Castillo</button><button class="btn btn-rosa btn-xl" data-accion="siguiente-leccion">${esc(siguiente)} ➜</button>` : '<button class="btn btn-rosa btn-xl" data-accion="volver">Seguir ➜</button>'}</div>
+  <div class="fila abajo"><button class="btn btn-xl" data-accion="menu-premio">🏰 Menú</button><button class="btn btn-xl" data-accion="otra-vez">🔁 Otra vez</button>${siguiente ? `<button class="btn btn-rosa btn-xl" data-accion="siguiente-leccion">${esc(siguiente)} ➜</button>` : '<button class="btn btn-rosa btn-xl" data-accion="volver">Seguir ➜</button>'}</div>
 </section>`;
 }
 

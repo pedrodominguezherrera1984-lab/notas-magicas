@@ -14,14 +14,14 @@ export const botonColores = (on) => `<button class="sel${on ? '' : ' off'}" data
 
 const pantalla = (titulo, atras, cuerpo) => `<section class="vista v-lecs"><div class="barra-sup"><button class="redondo" data-accion="${atras}" aria-label="volver">←</button><h1 class="titulo">🎹 ${esc(titulo)}</h1><span class="hueco"></span></div>${cuerpo}</section>`;
 
-export function vistaMenu({ total = 0, micHTML = '', avatarHTML = '', seguir, version = '', noGuarda = false, aviso = null, avisoTipo = 'negado' }) {
+export function vistaMenu({ total = 0, micHTML = '', avatarHTML = '', seguir, vuelve = '', version = '', noGuarda = false, aviso = null, avisoTipo = 'negado' }) {
   const modulo = (accion, color, ico, txt) => `<button class="grande ${color}" data-accion="${accion}"><span class="ico">${ico}</span>${txt}</button>`;
   return `<section class="vista v-menu">
   <div class="barra-sup"><div class="pill"><span class="estrella">★</span> ${esc(total)}</div>${micHTML}</div>
   <div class="menu">
     <div class="menu-izq"><div class="globo-hola">👋 ¡Hola! ¿Tocamos?</div><button class="avatar grande-av" data-accion="cambiar-princesa" aria-label="cambiar de personaje">${avatarHTML}</button><button class="cambiar-pj" data-accion="cambiar-princesa"><span class="ico" aria-hidden="true">↻</span> Cambiar</button></div>
     <div class="menu-der">
-      <button class="grande g-seguir" data-accion="seguir"><span class="tri"></span><span><b>Seguir</b>${seguir ? `<small>${esc(seguir.ico)} ${esc(seguir.txt)}</small>` : ''}</span></button>
+      ${vuelve ? `<button class="grande g-seguir" data-accion="volver-premio"><span class="vuelve" aria-hidden="true">↩</span><span><b>Volver</b><small>${esc(vuelve)}</small></span></button>` : `<button class="grande g-seguir" data-accion="seguir"><span class="tri"></span><span><b>Seguir</b>${seguir ? `<small>${esc(seguir.ico)} ${esc(seguir.txt)}</small>` : ''}</span></button>`}
       <div class="modulos">${modulo('ir-lecciones', 'g-rosa', '🎹', 'Aprendo las notas')}${modulo('ir-canciones', 'g-lila', '🎵', 'Canciones')}</div>
       <div class="fila-chica"><button class="btn" data-accion="ir-camino"><span class="ico">🗺️</span> Mi camino</button><button class="btn" data-accion="ir-stickers"><span class="ico">🦋</span> Mis stickers</button></div>
     </div>

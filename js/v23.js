@@ -32,8 +32,8 @@ export function estrellasCancion(id, est, mano = 'd') {
 // Las estrellas que pide el camino, incluyendo lo ganado antes.
 const conViejas = (est) => ({ ...est, 'c-estrellita-d-completa': estrellasCancion('estrellita', est) });
 
-export function menu({ est, total, mic, avatar, ultimo, version, noGuarda, aviso, avisoTipo }) {
-  return vistaMenu({ total, micHTML: ui.micBoton(mic), avatarHTML: personajeSVG(avatar), seguir: ultimo ? { ico: ultimo.ico, txt: ultimo.txt } : null, version, noGuarda, aviso, avisoTipo });
+export function menu({ est, total, mic, avatar, ultimo, vuelve, version, noGuarda, aviso, avisoTipo }) {
+  return vistaMenu({ total, micHTML: ui.micBoton(mic), avatarHTML: personajeSVG(avatar), seguir: ultimo ? { ico: ultimo.ico, txt: ultimo.txt } : null, vuelve, version, noGuarda, aviso, avisoTipo });
 }
 
 export function lecciones(est) {

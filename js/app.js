@@ -272,9 +272,12 @@ export function crearApp(env) {
   let recargar = null;
   function hayVersion(v, f) {
     if (String(v) === String(env.version)) return;
-    if (S.vista === 'castillo') f(); else recargar = f;
+    if (S.vista === 'castillo' && !S.dejado) f(); else recargar = f;
   }
+  // Lo que se estaba haciendo, para el botón «Volver» del menú.
+  const nombreSesion = (s) => s.titulo || (s.tipo === 'leccion' ? `🎹 ${LECCIONES[s.cual].nombre}` : s.cancion ? `${s.cancion.emoji || '🎵'} ${s.cancion.nombre}` : '🖐️ Repasar dedos');
   function render() {
+    if (S.vista !== 'castillo') S.dejado = null; // entró a otra cosa: el menú vuelve a decir «Seguir»
     controlarMic();
     let html = '';
     if (S.vista === 'princesa') html = ui.vistaPrincesa({ grupo: S.grupo, volver: S.progreso.avatar != null }); // desde el menú se puede volver sin escoger
@@ -282,10 +285,10 @@ export function crearApp(env) {
     else if (S.vista === 'sincronizar') html = ui.vistaSincronizar(datosSinc());
     else if (S.vista === 'castillo') {
       html = v23.menu({
-        est: S.progreso.estrellas, total: totalEstrellas(), avatar: S.progreso.avatar ?? 0, mic: S.mic, ultimo: ajustes.ultimo,
+        est: S.progreso.estrellas, total: totalEstrellas(), avatar: S.progreso.avatar ?? 0, mic: S.mic, ultimo: ajustes.ultimo, vuelve: S.dejado ? nombreSesion(S.dejado.sesion) : '',
         aviso: S.aviso, avisoTipo: S.avisoTipo, noGuarda: S.noGuarda, version: env.version || '',
       });
-      if (recargar) { const f = recargar; recargar = null; f(); }
+      if (recargar && !S.dejado) { const f = recargar; recargar = null; f(); }
     }
     else if (S.vista === 'lecciones') html = v23.lecciones(S.progreso.estrellas);
     else if (S.vista === 'partes') html = v23.partes(S.modulo, S.progreso.estrellas, S.manoModulo);
@@ -1201,6 +1204,8 @@ export function crearApp(env) {
       tocarFondo();
     },
     'siguiente-leccion'() { const s = S.sesion; conSinc(() => abrirLeccion(s ? s.cual + 1 : null, s ? s.salida : 'castillo')); },
+    'menu-premio'() { if (S.vista !== 'premio') return; S.dejado = S.sesion ? { sesion: S.sesion, premio: S.premio } : null; S.sesion = null; ir('castillo'); },
+    'volver-premio'() { const d = S.dejado; if (!d) return; S.sesion = d.sesion; S.premio = d.premio; ir('premio'); }, // mismo premio, sin repetir la clase
     volver() { const s = S.sesion; S.sesion = null; ir(s ? s.salida : 'castillo'); },
     tab(d) { S.papa.tab = d.tab; S.papa.borrar = null; S.papa.registro = null; render(); },
     'copiar-registro'() { return copiarRegistro(); },
