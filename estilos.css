@@ -565,3 +565,13 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
   .revisa{gap:12px}.revisa.con-foto{grid-template-columns:240px minmax(0,1fr)}.rev-der,.rev-cuerpo{gap:6px}.rev-cuerpo h2{display:none}.v-revisa .lec-p{height:100px}.duda{font-size:15px;padding:6px 12px}}
 @media (orientation:portrait){.vias{padding:8px 4px 20px}.vias .p-ico{width:56px;height:56px;font-size:30px}.vias .p-txt b{font-size:20px}.vias small{font-size:16px}
   .revisa,.revisa.con-foto{grid-template-columns:minmax(0,1fr)}.revisa.con-foto{grid-template-rows:30% minmax(0,1fr);gap:8px}.duda{font-size:16px}}
+
+/* código de familia (pantalla 25) */
+.cod{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:clamp(8px,2.4cqh,24px);text-align:center;font-size:clamp(15px,3.4cqh,22px);font-weight:700}
+.cod p{margin:0;max-width:640px}
+.codigo{display:flex;gap:clamp(3px,1cqw,12px);flex:none}
+.codigo b{width:min(9.6cqw,84px);height:min(12.5cqw,104px,22cqh);display:grid;place-items:center;background:#fff;border-radius:14px;font-size:min(7cqw,60px,13cqh);font-weight:900;box-shadow:0 5px 0 #e3d8f6;-webkit-user-select:text;user-select:text}
+.codigo b:nth-child(4){margin-right:clamp(6px,2cqw,24px)}
+.codigo.vacio b{color:#ddd5ee}
+.cod input{font:inherit;font-size:28px;font-weight:900;letter-spacing:.12em;text-align:center;text-transform:uppercase;width:min(92%,360px);min-height:56px;flex:none;border:2px solid #dcd2f2;border-radius:14px;color:var(--tinta);background:#fff;-webkit-user-select:text;user-select:text}
+@media (orientation:landscape) and (max-height:500px){.cod{gap:6px}.codigo b{height:48px;font-size:32px;line-height:1}}

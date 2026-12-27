@@ -14,6 +14,7 @@ import { botonColores } from './vistas-menu.js';
 import { crearFondo } from './fondo.js';
 import { registrar, resumenAvance, vistaAvance } from './avance.js';
 import * as ag from './vistas-agregar.js';
+import { crearFamilia } from './familia.js';
 
 export const CLAVE_CANCIONES = 'nm:canciones';
 export const CLAVE_AJUSTES = 'nm:ajustes';
@@ -96,7 +97,7 @@ export function crearApp(env) {
     programar = (f, ms) => setTimeout(f, ms), cancelar = (id) => clearTimeout(id),
     cuadro = (f) => setTimeout(f, 16), cancelarCuadro = (id) => clearTimeout(id),
     reducido = false, wakeLock = null, permisos = null, ahoraAbs = () => Date.now(),
-    info = null, portapapeles = null, decodificar, crearURL = (f) => URL.createObjectURL(f), soltarURL = (u) => URL.revokeObjectURL(u), enlace = ENLACE_PRUEBA, enAppClaude = false,
+    info = null, portapapeles = null, compartir = null, decodificar, crearURL = (f) => URL.createObjectURL(f), soltarURL = (u) => URL.revokeObjectURL(u), enlace = ENLACE_PRUEBA, enAppClaude = false,
   } = env;
   // Solo pruebas antiguas: dejan que el teclado de la pantalla cuente y saltan la sincronización. El navegador nunca los pasa.
   const pruebaToques = !!env.pruebaToques;
@@ -178,9 +179,58 @@ export function crearApp(env) {
     let ok = guardarProgreso(storage, S.progreso);
     try { ok = ok && storage.getItem(CLAVE_PROGRESO) === JSON.stringify(S.progreso); } catch { ok = false; }
     S.noGuarda = !ok;
+    familia.sincronizar();
     return ok;
   }
   function guardarAjustes() { S.noGuarda = !escribirJSON(storage, CLAVE_AJUSTES, ajustes); }
+
+  // ---------- código de familia ----------
+  const familia = crearFamilia({
+    storage, pedir: env.fetch, ahora: ahoraAbs,
+    leer: () => ({ estrellas: S.progreso.estrellas, canciones: S.canciones, avatar: S.progreso.avatar }),
+    aplicar(u) {
+      const antes = JSON.stringify([S.progreso.estrellas, S.progreso.avatar, S.canciones]);
+      if (antes === JSON.stringify([u.estrellas, u.avatar, u.canciones])) return true;
+      S.progreso.estrellas = u.estrellas;
+      S.progreso.avatar = u.avatar;
+      S.canciones = u.canciones;
+      const ok = escribirJSON(storage, CLAVE_PROGRESO, S.progreso) && escribirJSON(storage, CLAVE_CANCIONES, S.canciones);
+      S.noGuarda = !ok;
+      // Solo se redibuja donde no estorba: nunca en la clase ni mientras se escribe.
+      if (S.vista === 'castillo' || S.vista === 'canciones' || (S.vista === 'papa' && S.papa.tab === 'ajustes')) render();
+      return ok;
+    },
+    alCambiar() { if (S.vista === 'familia' && !S.papa.entrando) render(); },
+  });
+  function textoCompartir() {
+    const c = familia.codigo;
+    return `Código de Notas Mágicas: ${c.slice(0, 4)}-${c.slice(4)}\n${enlace}`;
+  }
+  // Compartir va primero, sin esperar a la red: el navegador solo deja abrir «compartir» justo al tocar.
+  async function compartirCodigo() {
+    if (!familia.crear()) return render();
+    S.papa.copiado = '';
+    const text = textoCompartir();
+    let salida = null;
+    try { if (compartir) salida = compartir({ text }); else if (portapapeles?.writeText) salida = portapapeles.writeText(text); } catch (e) { salida = Promise.reject(e); }
+    render();
+    familia.sincronizar();
+    if (!salida) return;
+    try { await salida; if (!compartir) S.papa.copiado = 'Código copiado. Pégalo en un mensaje.'; } catch (e) { if (e?.name !== 'AbortError') S.papa.copiado = 'No se pudo compartir: anota el código.'; }
+    if (S.vista === 'familia' && !S.papa.entrando) render();
+  }
+  async function usarCodigo() {
+    if (S.papa.uniendo) return; // toque doble
+    S.papa.uniendo = true;
+    S.papa.errorCodigo = '';
+    render();
+    const intento = (S.papa.intento = (S.papa.intento || 0) + 1);
+    const r = await familia.unirse(S.papa.codigo, () => S.papa.intento === intento);
+    S.papa.uniendo = false;
+    if (S.papa.intento !== intento) return; // canceló mientras esperaba
+    if (r === 'ok') { S.papa.entrando = false; S.papa.codigo = ''; } else S.papa.errorCodigo = r;
+    if (S.vista === 'familia') render();
+  }
 
   // ---------- pantalla encendida (Wake Lock) en lección y Tocar la canción ----------
   let centinela = null, pidiendoWL = false;
@@ -250,6 +300,7 @@ export function crearApp(env) {
     else if (S.vista === 'agregar') html = ag.vistaAgregar(S.agregar);
     else if (S.vista === 'agregar-foto') html = ag.vistaFoto({ foto: S.foto, nombre: S.papa.nombre, texto: S.papa.texto });
     else if (S.vista === 'revisar') html = ag.vistaRevisa({ ...S.nuevo, foto: S.foto, nombre: S.papa.nombre, sonando: !!sonando, noGuarda: S.noGuarda });
+    else if (S.vista === 'familia') html = ui.vistaFamilia({ ...S.papa, codigoFamilia: familia.codigo, estado: familia.estado });
     raiz.innerHTML = html;
     if (S.vista === 'camino') $('.stop.aqui')?.scrollIntoView?.({ block: 'center' });
     if (S.sesion) S.sesion.entra = false; // las notas entran deslizándose una sola vez por paso
@@ -820,6 +871,7 @@ export function crearApp(env) {
     if (S.papa.original) c.tempo = S.papa.tempo;
     const { desconocidos, ...limpia } = c;
     meterCancion(limpia);
+    familia.sincronizar();
     S.papa.guardada = nombre;
     S.papa.texto = '';
     S.papa.nombre = '';
@@ -903,6 +955,7 @@ export function crearApp(env) {
     const c = { id: 'papa-' + Date.now(), nombre, emoji: '🎵', tempo: S.nuevo.tempo || 72, notas: S.nuevo.notas, conLeccion: false };
     callarNueva(); sonido.silenciar();
     if (!meterCancion(c)) { S.canciones = antes; render(); return null; }
+    familia.sincronizar();
     S.nuevo = null; soltarFoto();
     Object.assign(S.papa, { nombre: '', texto: '', original: null });
     ir('canciones');
@@ -1049,7 +1102,7 @@ export function crearApp(env) {
 
   // ---------- acciones (botones) ----------
   const acciones = {
-    princesa(d) { S.progreso.avatar = d.id ? String(d.id) : ['p1', 'p2', 'p3', 'p4'][Number(d.i) || 0] || 'p1'; S.grupo = null; guardar(); ir('castillo'); },
+    princesa(d) { S.progreso.avatar = d.id ? String(d.id) : ['p1', 'p2', 'p3', 'p4'][Number(d.i) || 0] || 'p1'; S.grupo = null; familia.cambioPersonaje(); guardar(); ir('castillo'); },
     mic() {
       if (S.vista === 'castillo' && !pruebaToques) { irSincronizar(null); return empezarSinc(); }
       if (S.sesion) S.sesion.capa = null;
@@ -1163,6 +1216,7 @@ export function crearApp(env) {
     toques() { ajustes.toques = !ajustes.toques; guardarAjustes(); render(); },
     'borrar-cancion'(d) {
       if (!segundoToque(d.id)) return;
+      familia.borradas([d.id]);
       S.canciones = S.canciones.filter((c) => c.id !== d.id);
       delete S.progreso.estrellas['cancion:' + d.id];
       escribirJSON(storage, CLAVE_CANCIONES, S.canciones);
@@ -1172,6 +1226,7 @@ export function crearApp(env) {
     },
     'borrar-todas'() {
       if (!segundoToque('todas')) return;
+      familia.borradas(S.canciones.map((c) => c.id));
       for (const c of S.canciones) delete S.progreso.estrellas['cancion:' + c.id];
       S.canciones = [];
       escribirJSON(storage, CLAVE_CANCIONES, S.canciones);
@@ -1180,6 +1235,19 @@ export function crearApp(env) {
       render();
     },
     'cambiar-princesa'() { S.grupo = null; ir('princesa'); },
+    familia() { Object.assign(S.papa, { entrando: false, codigo: '', errorCodigo: '', copiado: '', borrar: null }); ir('familia'); familia.sincronizar(); },
+    'familia-volver'() { S.papa.entrando = false; S.papa.borrar = null; S.papa.tab = 'ajustes'; ir('papa'); },
+    'familia-compartir'() { return compartirCodigo(); },
+    'familia-tengo'() { Object.assign(S.papa, { entrando: true, codigo: '', errorCodigo: '', borrar: null }); render(); },
+    'familia-cancelar'() { S.papa.intento = (S.papa.intento || 0) + 1; S.papa.uniendo = false; S.papa.entrando = false; render(); },
+    'familia-usar'() { return usarCodigo(); },
+    'familia-dejar'() {
+      if (!segundoToque('familia')) return;
+      familia.dejar();
+      S.papa.borrar = null;
+      S.papa.copiado = '';
+      render();
+    },
   };
 
   // "¿Seguro?": el 2.º toque cuenta solo si llega entre 0,4 s y 4 s después (un toque doble no borra).
@@ -1224,7 +1292,7 @@ export function crearApp(env) {
   function pantallaCompleta() {
     try {
       const d = globalThis.document, r = d && d.documentElement;
-      if (!r || !r.requestFullscreen || d.fullscreenElement || S.vista === 'papa') return;
+      if (!r || !r.requestFullscreen || d.fullscreenElement || S.vista === 'papa' || S.vista === 'familia') return;
       const n = globalThis.navigator || {};
       if (/iPad/.test(n.userAgent || '') || (/Macintosh/.test(n.userAgent || '') && n.maxTouchPoints > 1)) return; // el iPad pone su propia X encima de la pausa
       if (!matchMedia('(pointer:coarse)').matches || matchMedia('(display-mode:standalone)').matches) return;
@@ -1265,7 +1333,7 @@ export function crearApp(env) {
       el.value = ''; // que se pueda volver a elegir el mismo
       archivo(el.dataset.archivo, f);
     });
-    raiz.addEventListener('contextmenu', (e) => { if (e.preventDefault) e.preventDefault(); });
+    raiz.addEventListener('contextmenu', (e) => { if (!cerca(e, 'input,textarea') && e.preventDefault) e.preventDefault(); });
   }
 
   // arranque (si claude.ai recargó al pedir el micrófono, vuelve a donde estaba con el 🎤 a la vista)
@@ -1288,6 +1356,7 @@ export function crearApp(env) {
     else if (volver.vista === 'sincronizar') { irSincronizar(null); restaurada = true; anotar('vuelve-tras-recarga', { a: 'sincronizar' }); }
   }
   if (!restaurada) render();
+  familia.sincronizar(); // al abrir, sin esperar
 
   return {
     estado: S, accion, tecla, tick, render, entrada, anotar, registro: reg,
@@ -1299,12 +1368,13 @@ export function crearApp(env) {
       // Al elegir un archivo el celular oculta la página: redibujar ahí perdería el selector.
       if (S.vista !== 'agregar' && S.vista !== 'agregar-foto') render();
     },
-    iniciarSesion, pedirMic, hayVersion, archivo,
+    iniciarSesion, pedirMic, hayVersion, archivo, sincronizarFamilia: familia.sincronizar,
     // Al volver a la pantalla: pide otra vez la pantalla encendida y, si escuchaba, re-enciende el micrófono.
     reanudar() {
       anotar('visible', { en: donde() });
       S.pantallaFallo = false;
       actualizarPantalla();
+      familia.sincronizar();
       const volverMic = S.micAntes && ((S.vista === 'leccion' && S.sesion) || S.vista === 'sincronizar');
       S.micAntes = false;
       if (!volverMic) return Promise.resolve(false);
@@ -1336,6 +1406,7 @@ if (typeof document !== 'undefined' && document.getElementById('app')) {
   const version = document.documentElement.dataset.version || '';
   const app = crearApp({
     version, raiz, storage, reducido, sesion, info, enAppClaude, paginaPropia: !enMarco && !enAppClaude, enlace: enMarco ? ENLACE_PRUEBA : location.href.split('#')[0], portapapeles: nav.clipboard || null,
+    compartir: nav.share ? (d) => nav.share(d) : null,
     wakeLock: nav.wakeLock || null, permisos: nav.permissions || null, ahoraAbs: () => Date.now(),
     ahora: () => performance.now(),
     cuadro: (f) => requestAnimationFrame(f),
@@ -1355,6 +1426,7 @@ if (typeof document !== 'undefined' && document.getElementById('app')) {
     app.accion(app.estado.sesion ? 'salir' : 'castillo');
     try { history.pushState({ nm: 1 }, ''); atras = true; } catch { /* sigue */ }
   });
+  window.addEventListener('online', () => app.sincronizarFamilia()); // volvió internet
   // Errores de JavaScript al registro (para saber qué falló en la prueba).
   window.addEventListener('error', (ev) => app.anotar('error-js', { msg: String(ev.message || ''), donde: `${String(ev.filename || '').split('/').pop()}:${ev.lineno || 0}` }));
   window.addEventListener('unhandledrejection', (ev) => app.anotar('error-promesa', { msg: String((ev.reason && (ev.reason.name || ev.reason.message)) || ev.reason || '') }));

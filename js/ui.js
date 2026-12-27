@@ -485,8 +485,47 @@ export function vistaPapa(d) {
     <h3>Canciones de papá</h3><ul class="lista">${lista}</ul>
     ${d.canciones.length ? `<button class="btn" data-accion="borrar-todas">🗑️ ${d.borrar === 'todas' ? '¿Seguro? Toca otra vez' : 'Borrar todas'}</button>` : ''}
     <h3>Personaje</h3><button class="btn" data-accion="cambiar-princesa">👑 Cambiar personaje</button>
+    <h3>Otro aparato</h3><button class="btn" data-accion="familia">📲 Usar en otro aparato</button>
     ${seccionRegistro(d.registro, d.borrar)}`;
   }
   return `<section class="vista v-papa"><div class="barra-sup"><button class="redondo" data-accion="castillo" aria-label="salir">✕</button><h1 class="titulo">Zona de papá</h1><span></span></div>
   <div class="tabs">${tabs}</div><div class="papa-cuerpo">${cuerpo}</div>${d.aviso === 'mic' ? avisoMic(d.avisoTipo) : ''}</section>`;
+}
+
+const ESTADO_FAMILIA = {
+  sincronizando: ['suave', 'Sincronizando…'], ok: ['ok', '✅ Sincronizado'],
+  'sin-red': ['mal', 'Sin internet: aún no se ha sincronizado. Se intenta de nuevo al volver la conexión.'],
+  error: ['mal', 'No se pudo sincronizar ahora. Se intenta de nuevo más tarde.'],
+  'no-guarda': ['mal', '⚠️ Este aparato no deja guardar. Ábrelo en el navegador, fuera del modo privado.'],
+  grande: ['mal', 'Hay demasiadas canciones para sincronizar. Borra alguna.'],
+  ilegible: ['mal', 'Lo guardado con este código no se puede leer. Aquí no se cambió nada.'],
+};
+const ERROR_CODIGO = {
+  'mal-escrito': 'El código tiene 8 letras y números (sin O, I, 0 ni 1).',
+  'no-existe': 'No encontramos ese código. Revisa las letras.',
+  'sin-red': 'No hay internet. Conéctate e intenta otra vez.',
+  error: 'No se pudo revisar el código ahora. Intenta más tarde.',
+  ilegible: ESTADO_FAMILIA.ilegible[1],
+  'no-guarda': ESTADO_FAMILIA['no-guarda'][1],
+};
+// d: { codigoFamilia, estado, entrando, codigo, uniendo, errorCodigo, copiado, borrar }
+export function vistaFamilia(d) {
+  let cuerpo;
+  if (d.entrando) {
+    cuerpo = `<p>Escribe el código que muestra el otro aparato.</p>
+    <input id="familia-codigo" data-campo="codigo" maxlength="14" value="${esc(d.codigo)}" aria-label="código" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+    ${d.errorCodigo ? `<p class="mal">${ERROR_CODIGO[d.errorCodigo] || ERROR_CODIGO.error}</p>` : ''}
+    <div class="fila"><button class="btn btn-rosa btn-xl" data-accion="familia-usar">${d.uniendo ? 'Buscando…' : 'Usar este código'}</button><button class="btn" data-accion="familia-cancelar">Cancelar</button></div>`;
+  } else {
+    const c = d.codigoFamilia;
+    const [clase, texto] = ESTADO_FAMILIA[d.estado] || [];
+    cuerpo = `<p>${c ? 'Escribe este código en el iPad, el celular o el computador y aparecen sus canciones y estrellas.' : 'Con un código, las canciones y estrellas aparecen también en el iPad, el celular o el computador.'}</p>
+    <div class="codigo${c ? '' : ' vacio'}">${[...(c || '········')].map((l) => `<b>${esc(l)}</b>`).join('')}</div>
+    <div class="fila"><button class="btn btn-rosa btn-xl" data-accion="familia-compartir">Compartir código</button><button class="btn btn-xl" data-accion="familia-tengo">Ya tengo un código</button></div>
+    ${texto ? `<p class="${clase}">${texto}</p>` : ''}${d.copiado ? `<p class="suave">${esc(d.copiado)}</p>` : ''}
+    <p class="suave">No pide correo ni nombre de la niña.</p>
+    ${c ? `<button class="btn btn-chico" data-accion="familia-dejar">${d.borrar === 'familia' ? '¿Seguro? Toca otra vez (lo de aquí se queda)' : 'Dejar de usar el código'}</button>` : ''}`;
+  }
+  return `<section class="vista v-familia"><div class="barra-sup"><button class="redondo" data-accion="familia-volver" aria-label="volver">✕</button><h1 class="titulo">Usar en otro aparato</h1><span></span></div>
+  <div class="cod">${cuerpo}</div></section>`;
 }
