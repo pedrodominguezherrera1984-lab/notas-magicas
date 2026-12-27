@@ -1,9 +1,11 @@
 // Notas Mágicas · piezas visuales y pantallas (funciones puras: datos -> HTML).
 // Sin APIs del navegador: se prueban en Node.
 import { manoTocar, manoDos, manoUno } from './mano.js';
-import { globoDedo, pasoEn } from './manos.js';
+import { globoDedo, pasoEn, manoIcono } from './manos.js';
 import { pentDoble, CLAVE_FA_EN } from './pent-doble.js';
 import { COLORES, NOMBRES, letra, pAMidi, midiAP } from './notas.js';
+import { tecla as pegatina, fondoCss, cabeza, bola } from './colores.js';
+import { pentAcompana } from './acompana.js';
 
 export const NOMBRE_DEDO = { 1: 'pulgar', 2: 'índice', 3: 'medio', 4: 'anular', 5: 'meñique' };
 const LETRAS = 'CDEFGAB';
@@ -16,7 +18,7 @@ export function esc(s) {
 }
 
 export const nombreNota = (p) => NOMBRES[letra(p)] + (/^[A-G]#/.test(p) ? '♯' : /^[A-G]b/.test(p) ? '♭' : '');
-export const colorNota = (p) => COLORES[letra(p)] || '#999';
+export const colorNota = (p) => pegatina(p)?.propio || COLORES[letra(p)] || '#999';
 export const estrellasTxt = (n, max = 5) => '★'.repeat(Math.max(0, n)) + '☆'.repeat(Math.max(0, max - n));
 
 // ---------- princesas (avatares propios, de la maqueta) ----------
@@ -76,27 +78,30 @@ export function alteracion(x, y, p, f) {
   const m = /^[A-G]([#b])/.exec(p);
   return m ? `<text x="${x - PENTA.rx - (m[1] === '#' ? 27 : 25)}" y="${y + (m[1] === '#' ? 10 : 8)}" font-size="30" font-weight="900" fill="${f}">${m[1] === '#' ? '♯' : '♭'}</text>` : '';
 }
+// Rayitas propias de las notas que van fuera de las 5 líneas.
+export function rayitas(x, paso, medio, color, dy = 0) {
+  let s = '';
+  const raya = (k) => { s += `<line x1="${x - medio}" x2="${x + medio}" y1="${175 - 12.5 * k + dy}" y2="${175 - 12.5 * k + dy}" stroke="${color}" stroke-width="3"/>`; };
+  for (let k = -2; k >= paso; k -= 2) raya(k);
+  for (let k = 10; k <= paso; k += 2) raya(k);
+  return s;
+}
 // Una nota: óvalo, plica y, si va fuera de las líneas, su rayita.
 function figura(x, p, dur, f, izq = false) {
   const { rx, ry, tallo } = PENTA, paso = pasoEn(p, izq), y = 175 - 12.5 * paso, up = paso < 4, larga = (dur || 1) >= 2;
   let s = '';
-  if (paso <= -2) s += `<line x1="${x - rx - 10}" x2="${x + rx + 10}" y1="200" y2="200" stroke="${f}" stroke-width="3"/>`;
-  if (paso >= 10) s += `<line x1="${x - rx - 10}" x2="${x + rx + 10}" y1="50" y2="50" stroke="${f}" stroke-width="3"/>`;
+  s += rayitas(x, paso, rx + 10, f);
   s += `<line x1="${up ? x + rx - 2.5 : x - rx + 2.5}" x2="${up ? x + rx - 2.5 : x - rx + 2.5}" y1="${y}" y2="${up ? y - tallo : y + tallo}" stroke="${f}" stroke-width="4.6"/>`;
   s += alteracion(x, y, p, f);
   return s + `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(-20 ${x} ${y})" fill="${larga ? '#fff' : f}" stroke="${f}" stroke-width="${larga ? 6 : 2.5}"/>`;
 }
 
-// La izquierda (octava 3) lleva la misma pegatina que la derecha.
-const pegaDe = (p) => String(p).replace(/3$/, '4');
 // Nota por tocar: cabeza ovalada del color de la tecla, con la letra adentro (maqueta «forma de la nota», 26-dic).
 function bolita(x, p, izq = false) {
-  const [letra, color] = PEGATINAS[pegaDe(p)], rx = 26, ry = 20, paso = pasoEn(p, izq), y = 175 - 12.5 * paso, up = paso < 4, tx = up ? x + rx - 2.5 : x - rx + 2.5;
-  let s = '';
-  if (paso <= -2) s += `<line x1="${x - rx - 6}" x2="${x + rx + 6}" y1="200" y2="200" stroke="${TINTA}" stroke-width="3"/>`;
+  const color = pegatina(p).palo, rx = 26, paso = pasoEn(p, izq), y = 175 - 12.5 * paso, up = paso < 4, tx = up ? x + rx - 2.5 : x - rx + 2.5;
+  let s = rayitas(x, paso, rx + 6, TINTA) + alteracion(x, y, p, TINTA);
   s += `<line x1="${tx}" x2="${tx}" y1="${y}" y2="${up ? y - PENTA.tallo : y + PENTA.tallo}" stroke="${color}" stroke-width="4.6"/>`;
-  s += `<ellipse class="bolita" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(-20 ${x} ${y})" fill="${color}" stroke="${TINTA}" stroke-width="2"/>`;
-  return s + (letra ? `<text class="letra-nota" x="${x}" y="${y + 9.5}" text-anchor="middle" font-size="27" font-weight="900" font-family="Nunito,system-ui" fill="${letra === 'E' ? '#2b1140' : '#fff'}">${letra}</text>` : '');
+  return s + cabeza(x, y, p, { clase: 'bolita' });
 }
 
 // Clave de sol: contorno de la fuente musical abierta Bravura (SIL OFL 1.1, Steinberg). Origen en la línea de Sol.
@@ -129,7 +134,7 @@ export function pent(notas, o = {}) {
     const f = st === 'hecho' ? TURQUESA : st === 'perdida' ? '#b4abc4' : TINTA;
     s += `<g class="nota${st ? ' ' + st : ''}" style="--i:${i}">`;
     if (o.guia && st === 'act') s += `<circle cx="${x}" cy="${y}" r="27" fill="${TURQUESA}" opacity=".25"/>`;
-    s += o.color && PEGATINAS[p] && (!st || st === 'act') ? bolita(x, p) : figura(x, p, dur, f);
+    s += o.color && (!st || st === 'act') ? bolita(x, p) : figura(x, p, dur, f);
     s += conMano(n) ? globo(x, p, dedo) : numeroDedo(x, p, dedo);
     if (o.guia && st === 'act') s += `<text class="nombre-nota" x="${x}" y="${o.color ? Math.max(PENTA.nombreY, y + 47) : PENTA.nombreY}" text-anchor="middle" font-size="${PENTA.nombreFont}" font-weight="900" font-family="Nunito,system-ui" fill="#fff">${nombreNota(p)}</text>`;
     s += '</g>';
@@ -162,7 +167,7 @@ export function pentViaje(notas, { pulsos, total, pos = 0 }) {
   s += `<line x1="${fin}" x2="${fin}" y1="${y0}" y2="${y0 + 100}" stroke="${tinta}" stroke-width="2"/><rect x="${fin + 6}" y="${y0}" width="6" height="100" fill="${tinta}"/>`;
   notas.forEach((n, i) => {
     const { p, st, dedo, dur } = n, x = pulsos[i] * pulso, izq = n.mano === 'i', dy = dyDe(n);
-    let g = `<g class="cabeza${st ? ' ' + st : ''}" data-x="${x}">${PEGATINAS[pegaDe(p)] && (!st || st === 'act') ? bolita(x, p, izq) : figura(x, p, dur, st === 'hecho' ? TURQUESA : st === 'perdida' ? '#b4abc4' : tinta, izq)}</g>`;
+    let g = `<g class="cabeza${st ? ' ' + st : ''}" data-x="${x}">${(!st || st === 'act') ? bolita(x, p, izq) : figura(x, p, dur, st === 'hecho' ? TURQUESA : st === 'perdida' ? '#b4abc4' : tinta, izq)}</g>`;
     g += st === 'act' && dedo ? globoDedo(x, p, dedo, izq) : numeroDedo(x, p, dedo);
     s += dy ? `<g transform="translate(0 ${dy})">${g}</g>` : g;
   });
@@ -180,12 +185,13 @@ export const xViaje = (pos) => +(VIAJE.barra - pos * VIAJE.pulso).toFixed(2);
 // e: { entra, dibuja: 1 se pinta entera · 2 se traza el óvalo · 3 se traza la rayita, lineas: [índice desde abajo], hechas, dedo, chulo }
 export function pentDemo(p, e = {}) {
   const { rx, ry } = PENTA, W = 560, x0 = 48, xs = [240, 310, 380], fin = 484, izq = e.mano === 'i', y = 175 - 12.5 * pasoEn(p, izq);
-  let s = `<svg viewBox="0 34 ${W} 208" preserveAspectRatio="xMinYMax meet" aria-hidden="true"${e.entra ? ' class="entra"' : ''}>`;
+  const tope = y < 75 ? y - 57 : 34; // las que pasan de la línea de arriba: se abre espacio para que no queden cortadas
+  let s = `<svg viewBox="0 ${tope} ${W} ${242 - tope}" preserveAspectRatio="xMinYMax meet" aria-hidden="true"${e.entra ? ' class="entra"' : ''}>`;
   s += `<rect class="franja" x="${x0}" y="75" width="4800" height="100" fill="#fff"/>${LINEAS(x0, 4800)}<path d="M${x0} 73.6V176.4M${fin} 75V175" stroke="${TINTA}" stroke-width="2.8"/>${izq ? `<g transform="translate(${x0 - 4} 0)">${CLAVE_FA_EN(0)}</g>` : CLAVE_SOL(x0 + 22)}`;
   if (e.dibuja) for (const l of e.lineas || []) s += `<line class="linea-guia traza" pathLength="1" x1="${xs[0] - 60}" x2="${fin}" y1="${175 - 25 * l}" y2="${175 - 25 * l}" stroke="${VERDE}" stroke-width="6"/>`;
   xs.forEach((x, i) => {
     const hecha = i < (e.hechas || 0), pinta = e.dibuja === 1 && i === 0;
-    const color = !hecha && !pinta && PEGATINAS[pegaDe(p)];
+    const color = !hecha && !pinta;
     s += `<g class="nota${pinta ? ' pinta' : ''}${hecha && i === e.hechas - 1 ? ' suena' : ''}" style="--i:${i}">${color ? bolita(x, p, izq) : figura(x, p, 1, hecha || pinta ? VERDE : TINTA, izq)}`;
     if (i === 0 && e.dibuja >= 2) {
       s += `<ellipse${e.dibuja === 2 ? ' class="traza"' : ''} pathLength="1" cx="${x}" cy="${y}" rx="${color ? 28 : rx + 1}" ry="${color ? 22 : ry + 1}" transform="rotate(-20 ${x} ${y})" fill="none" stroke="${VERDE}" stroke-width="5"/>`;
@@ -193,7 +199,7 @@ export function pentDemo(p, e = {}) {
     }
     s += '</g>';
   });
-  if (e.dedo) s += `<text class="num-dedo" x="${xs[0]}" y="64" text-anchor="middle" font-size="24" font-family="Nunito,system-ui" fill="${TINTA}">${e.dedo}</text>`;
+  if (e.dedo) s += `<text class="num-dedo" x="${xs[0]}" y="${Math.min(64, y - 21)}" text-anchor="middle" font-size="24" font-family="Nunito,system-ui" fill="${TINTA}">${e.dedo}</text>`;
   return s + '</svg>';
 }
 const VERDE = '#12d6b0';
@@ -217,11 +223,11 @@ const ES_NEGRA = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
 // Corrimiento real de cada negra respecto a la raya entre sus dos blancas (en anchos de blanca).
 const CORRE_NEGRA = { 1: -0.1, 3: 0.1, 6: -0.12, 8: 0, 10: 0.12 };
 const pct = (x) => `${(+x).toFixed(3)}%`;
-// Las pegatinas del teclado de ella (Do4 a Si4; el Do siguiente, rosado claro sin letra).
-const PEGATINAS = { C4: ['C', '#e53935'], D4: ['D', '#fb8c00'], E4: ['E', '#fdd835'], F4: ['F', '#43a047'], G4: ['G', '#1e88e5'], A4: ['A', '#8e24aa'], B4: ['B', '#795548'], C5: ['', '#f8bbd0'] };
-const letreroBlanca = (p, pedida) => {
-  const g = pedida && PEGATINAS[pegaDe(p)];
-  return g ? `<span class="nombre-tecla pegatina"><i style="background:${g[1]}"></i>${g[0]}</span>` : `<span class="nombre-tecla">${nombreNota(p)}</span>`;
+// La tecla pedida lleva su pegatina (js/colores.js): el color y debajo la letra.
+const letrero = (p, pedida) => {
+  if (!pedida) return `<span class="nombre-tecla">${nombreNota(p)}</span>`;
+  const t = pegatina(p);
+  return `<span class="nombre-tecla pegatina"><i style="background:${fondoCss(t)}"></i>${t.raya ? `<u>${esc(t.letra)}</u>` : esc(t.letra)}</span>`;
 };
 
 // on: nota pedida ('C4'); o: { mal: tecla equivocada recién oída, otra: la pedida es la misma que acaba de tocar, demo: { p, dedo } }.
@@ -235,20 +241,24 @@ export function teclado(on, dedo = null, o = {}) {
   const idxBlanca = new Map(blancas.map((m, i) => [m, i]));
   const centro = (m) => (ES_NEGRA[m % 12] ? (idxBlanca.get(m + 1) + CORRE_NEGRA[m % 12]) * ancho : (idxBlanca.get(m) + 0.5) * ancho);
   const demoM = o.demo ? pAMidi(o.demo.p) : null;
+  // La izquierda que se queda abajo mientras la derecha toca: su color y la mano (js/acompana.js).
+  const quedaM = o.queda ? pAMidi(o.queda.p) : null;
+  const colorQueda = (m) => (m === quedaM ? `--c:${pegatina(o.queda.p).colores[0]};` : '');
+  const mano = o.queda ? `<span class="m-queda"><svg viewBox="0 0 100 110" aria-hidden="true">${manoIcono(o.queda.dedo, true)}</svg></span>` : '';
   const foco = centro(demoM ?? 60) + ancho; // centro del acercamiento (un poco a la derecha: ahí va la mano)
   const izq = demoM != null && (o.demo.mano === 'i' || demoM < 60);
-  const antes = demoM != null && demoM !== 60 && demoM !== 48 ? blancas[idxBlanca.get(demoM) - 1] : null; // la vecina ya aprendida
-  const marca = (m) => (m === onM ? (o.otra ? ' on otra' : ' on') : m === malM ? ' mal' : '') + (m === 60 ? ' do4' : '') + (m === demoM ? ' nueva' : '') + (m === antes ? ' vecina' : '') + (demoM != null && (demoM < 60 ? m === 49 || m === 51 : m === 61 || m === 63) ? ' juntas' : '');
+  const antes = demoM != null && demoM !== 60 && demoM !== 48 ? blancas[idxBlanca.get(demoM) + (demoM < 48 ? 1 : -1)] : null; // la vecina ya aprendida
+  const marca = (m) => (m === onM ? (o.otra ? ' on otra' : ' on') : m === malM ? ' mal' : '') + (m === quedaM && m !== onM ? ' queda' : '') + (m === 60 ? ' do4' : '') + (m === demoM ? ' nueva' : '') + (m === antes ? ' vecina' : '') + (demoM != null && (demoM < 60 ? m === 49 || m === 51 : m === 61 || m === 63) ? ' juntas' : '');
   let t = '';
   for (const [i, m] of blancas.entries()) {
     const p = midiAP(m);
     const conNombre = m === 60 || m === onM || m === demoM || m === antes;
-    t += `<div class="t-bl${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[letra(p)]}" style="left:${pct(i * ancho)};width:${pct(ancho)}">${conNombre ? letreroBlanca(p, m === onM) : ''}</div>`;
+    t += `<div class="t-bl${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[letra(p)]}" style="${colorQueda(m)}left:${pct(i * ancho)};width:${pct(ancho)}">${conNombre ? letrero(p, m === onM) : m === quedaM ? mano : ''}</div>`;
   }
   for (let m = desde; m <= hasta; m++) {
     if (!ES_NEGRA[m % 12]) continue;
     const p = midiAP(m);
-    t += `<div class="t-ng${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[p[0]]} sostenido" style="left:${pct(centro(m))};width:${pct(ancho * TECLADO.anchoNegra)}">${m === onM || m === demoM ? `<span class="nombre-tecla">${nombreNota(m === onM ? on : o.demo.p)}</span>` : ''}</div>`;
+    t += `<div class="t-ng${marca(m)}" data-tecla="${p}" role="button" aria-label="${NOMBRES[p[0]]} sostenido" style="${colorQueda(m)}left:${pct(centro(m))};width:${pct(ancho * TECLADO.anchoNegra)}">${m === onM || m === demoM ? letrero(m === onM ? on : o.demo.p, m === onM) : m === quedaM ? mano : ''}</div>`;
   }
   if (demoM != null) {
     // la mano mide 7 teclas de ancho; su primer dedo va en x = 1 tecla
@@ -383,10 +393,10 @@ export function vistaLeccion(d) {
   else if (d.fase === 'listo' && d.arrancaSola) capaH = '';
   else if (d.fase === 'listo') capaH = capa(`<div class="ico">🎶</div><p><b>${!d.repite ? 'Toca cada nota cuando llegue a la luz' : d.repite.aciertos ? `Tocaste ${d.repite.aciertos} de ${d.repite.total} a tiempo. ¡Vamos otra vez!` : 'No oí tu piano. ¡Vamos otra vez!'}</b></p>${d.solo && d.mic === 'escuchando' ? `<p class="arranca">Toca ${nombreNotaColor(d.primera || d.teclaOn)} para empezar</p>` : '<button class="btn btn-rosa btn-xl" data-accion="empezar">▶ ¡A tocar!</button>'}`, 'capa-listo');
   const tec = { ...(d.teclado || {}) };
-  const penta = demo ? pentDemo(demo.p, demo.escena.pen) : d.viaje ? pentViaje(d.notasPenta, d.viaje)
+  const penta = d.acompana ? pentAcompana(d.acompana) : demo ? pentDemo(demo.p, demo.escena.pen) : d.viaje ? pentViaje(d.notasPenta, d.viaje)
     : d.conIzq || d.notasPenta.some((n) => n.mano) ? pentDoble(d.notasPenta, { act: ((k) => (k < 0 ? d.notasPenta.length : k))(d.notasPenta.findIndex((n) => n.st === 'act')), soloIzq: d.soloIzq })
     : pent(d.notasPenta, { barras: d.penta.barras, animar: d.animar, guia: d.guia, color: true, ...(d.guia ? {} : { x0: 165, sep: 77 }) });
-  return `<section class="vista v-leccion fase-${d.fase}${d.solo ? ' solo' : ''}${d.colores === false ? ' sin-color' : ''}">
+  return `<section class="vista v-leccion fase-${d.fase}${d.solo ? ' solo' : ''}${d.colores === false ? ' sin-color' : ''}${d.acompana ? ` acomp${d.acompana.gris ? ' gris-mel' : ''}` : ''}">
   <div class="barra-sup">
     ${d.solo ? '<button class="redondo" data-accion="pausa" aria-label="pausa"><i class="ic-pausa"></i></button>' : '<button class="redondo" data-accion="salir" aria-label="salir">✕</button>'}
     ${d.solo && d.atras ? '<button class="redondo" data-accion="paso-anterior" aria-label="volver al paso anterior">◀</button>' : ''}
@@ -443,7 +453,7 @@ export function previa(texto, resultado) {
   const p = pagina(notas.length, 0, 16);
   const vis = notas.slice(p.desde, p.hasta).map((n) => ({ ...n, st: '' }));
   return `<div class="puntos">${puntos(notas)}</div>
-  <div class="mini-penta">${notas.length ? pent(vis, { animar: false }) : ''}</div>
+  <div class="mini-penta">${notas.length ? pent(vis, { animar: false, color: true }) : ''}</div>
   <p class="suave">${notas.length} notas${p.paginas > 1 ? ` (se ven las primeras ${vis.length})` : ''}</p>
   ${desconocidos.length ? `<p class="aviso-desc">⚠️ No entendí: ${desconocidos.map(esc).join(', ')}</p>` : ''}`;
 }
@@ -460,6 +470,25 @@ export function seccionRegistro(r = {}, borrar = null) {
   return `<h3>Registro de la prueba</h3><p class="ayuda">${n} eventos guardados en este celular (micrófono, notas oídas, pantalla). Sin audio. No se envía a ningún lado.</p>
     <div class="fila" style="justify-content:flex-start"><button class="btn btn-lila" data-accion="copiar-registro">📋 Copiar registro de la prueba</button><button class="btn" data-accion="borrar-registro">🗑️ ${borrar === 'registro' ? '¿Seguro? Toca otra vez' : 'Borrar registro'}</button></div>
     ${estado}`;
+}
+
+// Colores y letras de las teclas (js/colores.js): se toca una y se cambia. Solo en este aparato.
+export function editorTecla(p) {
+  const t = pegatina(p);
+  return `<span id="tecla-vista">${bola(p, 'tecla-c grande-c')}</span><b>${nombreNota(p)} ${p.replace(/\D/g, '')}</b>
+    <label>Color <input type="color" data-campo="teclaColor" value="${t.propio || t.colores[0]}"></label>
+    <label>Letra <input class="letra-c" data-campo="teclaLetra" maxlength="3" value="${esc(t.letra)}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+    <button class="btn btn-chico" data-accion="tecla-original">↩ Como estaba</button>`;
+}
+function seccionTeclas({ teclaP = '', borrar }) {
+  const filas = [];
+  for (let m = TECLADO.desde; m <= TECLADO.hasta; m += 12) {
+    const ps = Array.from({ length: Math.min(12, TECLADO.hasta - m + 1) }, (_, i) => midiAP(m + i));
+    filas.push(`<div class="fila-c">${ps.map((p) => `<button data-accion="elige-tecla" data-p="${p}" class="${p === teclaP ? 'on' : ''}" aria-label="${nombreNota(p)} ${p.replace(/\D/g, '')}">${bola(p, 'tecla-c')}</button>`).join('')}</div>`);
+  }
+  return `<h3>Colores y letras de las teclas</h3><p class="ayuda">Toca una tecla para cambiarle el color o la letra. La fila de arriba son las más graves. Se cambia solo en este aparato.</p>
+    ${teclaP ? `<div class="editor-c">${editorTecla(teclaP)}</div>` : ''}<div class="teclas-c">${filas.join('')}</div>
+    <button class="btn" data-accion="teclas-originales">↩ ${borrar === 'teclas' ? '¿Seguro? Toca otra vez' : 'Volver a los colores de siempre'}</button>`;
 }
 
 export function vistaPapa(d) {
@@ -486,6 +515,7 @@ export function vistaPapa(d) {
     ${d.canciones.length ? `<button class="btn" data-accion="borrar-todas">🗑️ ${d.borrar === 'todas' ? '¿Seguro? Toca otra vez' : 'Borrar todas'}</button>` : ''}
     <h3>Personaje</h3><button class="btn" data-accion="cambiar-princesa">👑 Cambiar personaje</button>
     <h3>Otro aparato</h3><button class="btn" data-accion="familia">📲 Usar en otro aparato</button>
+    ${seccionTeclas(d)}
     ${seccionRegistro(d.registro, d.borrar)}`;
   }
   return `<section class="vista v-papa"><div class="barra-sup"><button class="redondo" data-accion="castillo" aria-label="salir">✕</button><h1 class="titulo">Zona de papá</h1><span></span></div>

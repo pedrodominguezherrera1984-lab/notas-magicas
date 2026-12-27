@@ -3,13 +3,15 @@
 import { Oido } from './detector.js';
 import { CANCIONES, pAMidi, midiAP, letra, nuevaCancion, parsearNotas } from './notas.js';
 import { Leccion, ModoRitmo, LECCIONES, TODOS_LOS_PASOS, CLAVE_PROGRESO, cargarProgreso, guardarProgreso, pasoRepaso, pendiente } from './leccion.js';
-import { guionDemo } from './demo.js';
+import { guionDemo, guionAcompana } from './demo.js';
 import { crearVoz } from './voz.js';
 import { crearSonido } from './sonido.js';
 import * as ui from './ui.js';
 import { crearRegistro } from './registro.js';
 import { personajeSVG } from './personajes.js';
 import * as v23 from './v23.js';
+import { usarTeclas, limpiarTeclas, bola } from './colores.js';
+import { momento, consignaAcompana } from './acompana.js';
 import { botonColores } from './vistas-menu.js';
 import { crearFondo } from './fondo.js';
 import { registrar, resumenAvance, vistaAvance } from './avance.js';
@@ -109,6 +111,8 @@ export function crearApp(env) {
   const crearOido = env.crearOido || ((cb) => new Oido(cb));
 
   const ajustes = { toques: true, musica: true, ...leerJSON(storage, CLAVE_AJUSTES, {}) };
+  ajustes.teclas = limpiarTeclas(ajustes.teclas);
+  usarTeclas(ajustes.teclas);
   sonido.musica = ajustes.musica !== false;
 
   const S = {
@@ -419,7 +423,7 @@ export function crearApp(env) {
       espera: esperada || undefined, paso: donde(),
     });
     if (S.vista === 'sincronizar') return oirSinc(p);
-    if (S.vista === 'leccion' && rebote(p)) return;
+    if (S.vista === 'leccion' && (rebote(p) || sigueAbajo(p))) return;
     if (S.vista === 'leccion') {
       avisar(!esperada || S.sesion?.fase === 'ritmo' || pAMidi(esperada) === ev.midi ? '' : otraOctava(p, esperada) ? textoOctava(p, esperada) : `Oí ${ui.nombreNotaColor(p)}. Busca ${ui.nombreNotaColor(esperada)}`);
     }
@@ -472,7 +476,7 @@ export function crearApp(env) {
     else {
       pasos = [{
         id: 'cancion-' + cancion.id, tipo: modo === 'ritmo' ? 'final' : 'trocito', titulo: cancion.nombre,
-        notas: cancion.notas.map((n) => ({ ...n, dedo: n.dedo || 1 })),
+        notas: cancion.notas.map((n) => ({ ...n, dedo: n.dedo || 1 })), acompana: cancion.acompana,
       }];
     }
     const leccion = new Leccion(pasos);
@@ -552,8 +556,11 @@ export function crearApp(env) {
   const arrancaSola = (s) => solo() && enClase(s) && !(s.repite && !s.repite.aciertos);
   const textoLuz = (s) => (s.repite ? `Tocaste ${s.repite.aciertos} de ${s.repite.total}. ¡Otra vez!` : 'Toca cuando lleguen a la luz');
   // ---------- presentación de una nota nueva (js/demo.js): la app habla y toca; no evalúa hasta que termina ----------
+  const guionDe = (paso) => (paso.guia ? guionAcompana(paso.notaNueva, paso.notas[0].dedo) : guionDemo(paso.notaNueva, paso.notas[0].dedo, paso.notas[0].mano));
+  // En la presentación de la nota que acompaña se ve su frase entera, con la cinta y la melodía clarita.
+  const vistaGuia = ({ guia }) => ({ ...guia, gris: true, izqAct: guia.iz });
   function empezarDemo() {
-    const s = S.sesion, paso = s.leccion.paso, guion = guionDemo(paso.notaNueva, paso.notas[0].dedo, paso.notas[0].mano), yo = s.turno;
+    const s = S.sesion, paso = s.leccion.paso, guion = guionDe(paso), yo = s.turno;
     const sigue = () => S.sesion === s && s.turno === yo && s.fase === 'intro' && S.vista === 'leccion' && !tapada(s);
     const poner = (i) => {
       if (!sigue()) return;
@@ -570,7 +577,7 @@ export function crearApp(env) {
   // Cambia solo lo necesario, para que el teclado se acerque y se aleje con suavidad.
   function pintarDemo() {
     const { p, escena } = S.sesion.demo;
-    pinta('#zona-penta', ui.pentDemo(p, escena.pen));
+    if (!S.sesion.leccion.paso.guia) pinta('#zona-penta', ui.pentDemo(p, escena.pen));
     pinta('#zona-subt', ui.esc(escena.t));
     const z = $('#zona-teclado');
     if (z) z.className = 'teclado ' + escena.tec;
@@ -599,7 +606,7 @@ export function crearApp(env) {
     const notas = paso.notas, R = s.ritmo, obj = objetivo();
     let demo = null, viaje = null, consigna = obj ? `Toca la nota ${ui.nombreNota(obj.p)}` : '';
     if (s.fase === 'intro') {
-      demo = s.demo || { p: paso.notaNueva, dedo: paso.notas[0].dedo, escena: guionDemo(paso.notaNueva, paso.notas[0].dedo, paso.notas[0].mano)[0] };
+      demo = s.demo || { p: paso.notaNueva, dedo: paso.notas[0].dedo, escena: guionDe(paso)[0] };
       consigna = ui.esc(demo.escena.t);
     } else if (s.fase === 'ritmo' || s.fase === 'listo') {
       if (s.fase === 'listo' && arrancaSola(s)) consigna = textoLuz(s);
@@ -618,6 +625,13 @@ export function crearApp(env) {
       let acc = 0;
       vis.forEach((n, i) => { if (i > 0 && acc > 0 && acc % 4 === 0) barras.push(i); acc += n.dur || 1; });
     }
+    // La izquierda como la profesora: qué toca ahora, qué se queda abajo.
+    let acompana = demo && paso.guia ? vistaGuia(paso) : null, queda = null;
+    if (paso.acompana && !viaje) {
+      acompana = momento(paso.acompana, notas, obj ? obj.i : notas.length);
+      if (acompana.queda >= 0) queda = acompana.izq[acompana.queda];
+      consigna = consignaAcompana(acompana);
+    }
     // «Repite lo que oyes»: no se le muestra la nota; tras dos fallos, sí.
     const aCiegas = !!paso.oido && s.fase === 'tocar' && L.errores[L.pasoIndice] < 1;
     if (aCiegas) consigna = '👂 Repite lo que oyes';
@@ -629,7 +643,7 @@ export function crearApp(env) {
       penta: { barras: aCiegas ? [] : barras }, conIzq: notas.some((n) => n.mano === 'i'), soloIzq: notas.every((n) => n.mano === 'i'), dedo: aCiegas ? null : obj?.dedo ?? null, teclaOn: aCiegas ? null : obj?.p ?? null,
       colores: ajustes.colores !== false, botonColores: botonColores(ajustes.colores !== false), capa, demo, viaje, guia: !enClase(s),
       arrancaSola: arrancaSola(s), primera: notas[0].p, entra: s.entra,
-      teclado: { mal: sono ? sono.p : '', otra: !!obj && obj.i > 0 && notas[obj.i - 1].p === obj.p && hecho(obj.i - 1) }, aviso: avisoDe === notaDe() ? avisoTxt : '',
+      acompana, teclado: { queda, mal: sono ? sono.p : '', otra: !!obj && obj.i > 0 && notas[obj.i - 1].p === obj.p && hecho(obj.i - 1) }, aviso: avisoDe === notaDe() ? avisoTxt : '',
       fin: { estrellas: L.estrellasPaso(L.pasoIndice) }, chulo: (s.chulo || 0) > ahora(), ritmo: { vel: velocidad(), min: VEL.min, max: VEL.max },
       animar: !reducido,
     };
@@ -648,7 +662,7 @@ export function crearApp(env) {
     if (!s || S.vista !== 'leccion' || s.capa || S.aviso) return;
     if (s.fase === 'tocar') {
       const L = s.leccion, i = L.notaIndice, notas = L.paso.notas;
-      if (rebote(p)) return;
+      if (rebote(p) || sigueAbajo(p)) return;
       const pedida = notaEsperadaAhora();
       const res = L.tocar(p);
       if (pedida) avance({ tipo: 'nota', p: pedida, ok: res.ok });
@@ -673,6 +687,11 @@ export function crearApp(env) {
   function rebote(p) {
     const s = S.sesion, u = s && s.ultima;
     return !!u && s.fase === 'tocar' && u.p === p && pAMidi(notaEsperadaAhora()) !== pAMidi(p) && ahora() - u.t < REPITE_MS;
+  }
+  // La nota de la izquierda que sigue abajo puede volver a oírse mientras toca la derecha o al pasar a la siguiente: no es un error.
+  function sigueAbajo(p) {
+    const L = S.sesion?.leccion, A = L?.paso?.acompana, n = A && L.paso.notas[L.notaIndice];
+    return !!n && pAMidi(n.p) !== pAMidi(p) && L.paso.notas.slice(0, L.notaIndice).filter((x) => x.iz != null).at(-1)?.p === p;
   }
   function avance(ev) { try { registrar(storage, ev, ahoraAbs()); } catch { /* el avance nunca rompe la app */ } }
   function guardarPaso(i) {
@@ -1134,7 +1153,7 @@ export function crearApp(env) {
     'elegir-mano'(d) { S.mano = d.mano; render(); },
     'parte-cancion'(d) {
       if (d.parte === 'completa') return abrirCompleta(v23.cancionPara(S.cancionId, S.mano));
-      if (d.parte !== 'nueva' && d.parte !== 'principio' && v23.notasNuevas(S.cancionId, v23.aprendidas(S.progreso.estrellas)).length) { S.avisoNota = d.parte; return render(); }
+      if (d.parte !== 'nueva' && d.parte !== 'principio' && S.mano !== 'i' && !/^n\d$/.test(d.parte) && v23.notasNuevas(S.cancionId, v23.aprendidas(S.progreso.estrellas)).length) { S.avisoNota = d.parte; return render(); }
       tocarParte(d.parte);
     },
     'aviso-aprender'() { S.avisoNota = null; tocarParte('nueva'); },
@@ -1144,7 +1163,7 @@ export function crearApp(env) {
     'tocar-completa'() {
       const c = S.completa;
       if (!c) return ir('canciones');
-      const modo = ajustes.modo === 'ritmo' ? 'ritmo' : 'espera', f = ajustes.fondo || 'piano';
+      const modo = ajustes.modo === 'ritmo' && !c.acompana ? 'ritmo' : 'espera', f = ajustes.fondo || 'piano';
       conSinc(() => { iniciarSesion('cancion', { cancion: { ...c, fondo: f === 'nada' ? null : f }, modo, salida: 'canciones' }); tocarFondo(); });
     },
     parada(d) {
@@ -1162,7 +1181,7 @@ export function crearApp(env) {
     'oir-nueva'() { oirNueva(); },
     'corregir-nueva'() { corregirNueva(); },
     'guardar-nueva'() { return guardarNueva(); },
-    castillo() { S.elegir = null; S.sinc.destino = null; pararRelojSinc(); if (S.vista === 'papa' || S.vista === 'sincronizar') detenerMic(); ir('castillo'); },
+    castillo() { S.papa.intento = (S.papa.intento || 0) + 1; S.papa.uniendo = false; S.elegir = null; S.sinc.destino = null; pararRelojSinc(); if (S.vista === 'papa' || S.vista === 'sincronizar') detenerMic(); ir('castillo'); },
     'leccion-cancion'() { conSinc(() => abrirLeccion(null, 'canciones')); },
     'tocar-cancion'(d) { const c = buscarCancion(d.id); if (c) { S.elegir = { id: c.id, nombre: c.nombre }; render(); } },
     'cerrar-modo'() { S.elegir = null; render(); },
@@ -1240,8 +1259,11 @@ export function crearApp(env) {
       render();
     },
     'cambiar-princesa'() { S.grupo = null; ir('princesa'); },
+    'elige-tecla'(d) { S.papa.teclaP = S.papa.teclaP === d.p ? '' : d.p; S.papa.borrar = null; render(); },
+    'tecla-original'() { cambiarTecla({ c: null, l: null }); render(); },
+    'teclas-originales'() { if (!segundoToque('teclas')) return; S.papa.borrar = null; ajustes.teclas = {}; usarTeclas({}); guardarAjustes(); render(); },
     familia() { Object.assign(S.papa, { entrando: false, codigo: '', errorCodigo: '', copiado: '', borrar: null }); ir('familia'); familia.sincronizar(); },
-    'familia-volver'() { S.papa.entrando = false; S.papa.borrar = null; S.papa.tab = 'ajustes'; ir('papa'); },
+    'familia-volver'() { S.papa.intento = (S.papa.intento || 0) + 1; S.papa.uniendo = false; S.papa.entrando = false; S.papa.borrar = null; S.papa.tab = 'ajustes'; ir('papa'); },
     'familia-compartir'() { return compartirCodigo(); },
     'familia-tengo'() { Object.assign(S.papa, { entrando: true, codigo: '', errorCodigo: '', borrar: null }); render(); },
     'familia-cancelar'() { S.papa.intento = (S.papa.intento || 0) + 1; S.papa.uniendo = false; S.papa.entrando = false; render(); },
@@ -1255,6 +1277,15 @@ export function crearApp(env) {
     },
   };
 
+  // Color o letra de una tecla (zona de papá). null = como estaba.
+  function cambiarTecla(cambio) {
+    const p = S.papa.teclaP;
+    if (!p) return;
+    const nueva = { ...ajustes.teclas?.[p], ...cambio };
+    ajustes.teclas = limpiarTeclas({ ...ajustes.teclas, [p]: nueva });
+    usarTeclas(ajustes.teclas);
+    guardarAjustes();
+  }
   // "¿Seguro?": el 2.º toque cuenta solo si llega entre 0,4 s y 4 s después (un toque doble no borra).
   function segundoToque(id) {
     const t = ahora(), dt = t - (S.papa.borrarT || 0);
@@ -1306,9 +1337,11 @@ export function crearApp(env) {
   }
   const cerca = (e, sel) => (e.target && e.target.closest ? e.target.closest(sel) : null);
   if (raiz.addEventListener) {
+    let menuDesde = -1e9; // recién abierto el menú, el segundo toque de un doble toque no entra a nada
     raiz.addEventListener('click', (e) => {
+      if (S.vista === 'castillo' && ahora() - menuDesde < 400) return;
       const el = cerca(e, '[data-accion]');
-      if (el && el.dataset.accion !== 'agregar') { pantallaCompleta(); accion(el.dataset.accion, el.dataset); } // «Agregar» no entra con un toque: se mantiene 3 s
+      if (el && el.dataset.accion !== 'agregar') { pantallaCompleta(); accion(el.dataset.accion, el.dataset); if (el.dataset.accion === 'menu-premio') menuDesde = ahora(); } // «Agregar» no entra con un toque: se mantiene 3 s
     });
     raiz.addEventListener('pointerdown', (e) => {
       if (sonido.desbloquear) sonido.desbloquear();
@@ -1327,6 +1360,12 @@ export function crearApp(env) {
     raiz.addEventListener('input', (e) => {
       const el = cerca(e, '[data-campo]');
       if (!el) return;
+      if (el.dataset.campo === 'teclaColor' || el.dataset.campo === 'teclaLetra') { // sin redibujar todo: cerraría el selector de color
+        cambiarTecla(el.dataset.campo === 'teclaColor' ? { c: el.value } : { l: el.value });
+        pinta('#tecla-vista', bola(S.papa.teclaP, 'tecla-c grande-c'));
+        for (const b of raiz.querySelectorAll?.('[data-accion="elige-tecla"]') || []) b.innerHTML = bola(b.dataset.p, 'tecla-c'); // también las negras de al lado, que llevan su color
+        return;
+      }
       S.papa[el.dataset.campo] = el.value;
       S.papa.guardada = '';
       pinta('#papa-previa', ui.previa(S.papa.texto, parsearNotas(S.papa.texto)));

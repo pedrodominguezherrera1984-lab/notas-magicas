@@ -34,11 +34,11 @@ export function vistaMenu({ total = 0, micHTML = '', avatarHTML = '', seguir, vu
 }
 
 export function vistaLecciones({ modulos }) {
-  return pantalla('Aprendo las notas', 'ir-menu', `<div class="lecs">${modulos.map((m) => `<div class="lec"><h2>${esc(m.nombre)}</h2><div class="lec-p">${m.pentHTML || ''}</div><div class="lec-manos">${Object.entries(MANOS).map(([k, [nombre, ico]]) =>
+  return pantalla('Aprendo las notas', 'ir-menu', `<div class="lecs">${modulos.map((m) => `<div class="lec"><h2>${esc(m.nombre)}</h2><div class="lec-p">${m.pentHTML || ''}</div><div class="lec-manos">${Object.entries(MANOS).filter(([k]) => !m.manos || m.manos.includes(k)).map(([k, [nombre, ico]]) =>
     `<button class="paso" data-accion="abrir-modulo" data-id="${esc(m.id)}" data-mano="${k}"><span class="p-ico">${ico()}</span><b>${nombre}</b>${estrellas5(m[k])}</button>`).join('')}</div></div>`).join('')}</div>`);
 }
 
 export function vistaPartes({ modulo, manos }) {
-  return pantalla(modulo.nombre, 'ir-lecciones', `<div class="lecs partes-m">${Object.entries(MANOS).map(([k, [nombre, ico]], n) => `<div class="lec"><h2>${ico()} ${n + 1}. ${nombre}</h2><div class="lec-pasos">${(manos[k] || []).map((p) =>
+  return pantalla(modulo.nombre, 'ir-lecciones', `<div class="lecs partes-m">${Object.entries(MANOS).filter(([k]) => manos[k]).map(([k, [nombre, ico]], n) => `<div class="lec"><h2>${ico()} ${n + 1}. ${nombre}</h2><div class="lec-pasos">${(manos[k] || []).map((p) =>
     `<button class="paso" data-accion="abrir-parte" data-id="${esc(modulo.id)}" data-mano="${k}" data-parte="${esc(p.parte)}"><span class="p-ico">${p.ico === '👆' ? mano(k === 'i', 2) : esc(p.ico)}</span><b>${esc(p.nombre)}</b>${estrellas5(p.estrellas)}</button>`).join('')}</div></div>`).join('')}</div>`);
 }

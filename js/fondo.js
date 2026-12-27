@@ -72,6 +72,6 @@ export function vistaPrevio({ cancion, fondo = 'nada', modo = 'espera', mic = fa
   const lista = FONDOS.filter((f) => !mic || f.conMic), elegido = lista.some((f) => f.id === fondo) ? fondo : 'nada';
   return `<section class="vista v-previo"><div class="barra-sup"><button class="redondo" data-accion="abrir-cancion" data-id="${esc(cancion.id)}" aria-label="volver">←</button><h1 class="titulo">${cancion.emoji || '🎵'} ${esc(cancion.nombre)} completa</h1><span class="hueco"></span></div>
   <div class="previo"><div><h2>Música de fondo</h2><div class="ops">${lista.map((f) => op('fondo', 'fondo', f.id, f.id === elegido, f.ico, f.nombre)).join('')}</div></div>
-  <div><h2>Cómo toca</h2><div class="ops dos">${op('modo-completa', 'modo', 'espera', modo !== 'ritmo', '🐢', 'Me espera')}${op('modo-completa', 'modo', 'ritmo', modo === 'ritmo', '🎵', 'Al ritmo')}</div></div>
+  ${cancion.acompana ? '' : `<div><h2>Cómo toca</h2><div class="ops dos">${op('modo-completa', 'modo', 'espera', modo !== 'ritmo', '🐢', 'Me espera')}${op('modo-completa', 'modo', 'ritmo', modo === 'ritmo', '🎵', 'Al ritmo')}</div></div>`}
   <button class="btn btn-rosa btn-xl gran" data-accion="tocar-completa">▶ ¡A tocar!</button></div></section>`;
 }

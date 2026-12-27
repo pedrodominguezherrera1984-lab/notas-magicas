@@ -578,3 +578,50 @@ svg.entra .clave{animation:apareceClave .6s ease-out both}
 
 /* v27: «Volver» del menú (regresa al premio) */
 .v-menu .vuelve{flex:none;font-size:calc(var(--u)*8);line-height:1;font-weight:900}
+
+/* v28: la izquierda como la profesora (maqueta izquierda-profe, aprobada) */
+.bolas{display:inline-flex;gap:5px;flex:none}
+.bola{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;color:#fff;font-weight:900;font-size:22px;line-height:1;flex:none;font-style:normal}
+.p-ico .bola{width:44px;height:44px;font-size:26px}
+.que{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+.que .cm{width:42px;height:48px;display:inline-grid;place-items:center}.que .cm svg{width:36px;height:46px}
+.que .larga{display:inline-flex;align-items:center;border-radius:99px;width:84px}
+.que .mas{font-size:26px;font-weight:900;margin:0 4px}
+.gris-mel .doble>.nota{opacity:.22;animation:none}
+.sin-color .cinta{fill:#8b8496}
+/* tecla que se queda abajo: su color, con la mano izquierda; no es turquesa porque ya no se pide */
+.t-bl.queda,.t-ng.queda{background:linear-gradient(#fff0,var(--c) 45%)}.t-ng.queda{z-index:3}
+.m-queda{position:absolute;left:50%;bottom:4%;width:max(190%,44px);translate:-50% 0;z-index:6}
+.m-queda svg{width:100%;height:auto;display:block}
+.acomp .subt{left:auto;right:3%;transform:none;width:42%;max-width:none;margin:0}
+@media(max-width:600px){.previo{padding:4px 8px}.bola{width:30px;height:30px;font-size:18px}.que .larga{width:62px}.que .cm{width:34px;height:40px}.que .cm svg{width:30px;height:38px}
+  .acomp .subt{right:5%;width:90%;bottom:42%}.p-col .paso .bola{width:26px;height:26px;font-size:16px}.p-col .paso .p-ico .bola{width:42px;height:42px;font-size:24px}.p-col .paso{gap:6px}.p-col .paso .p-ico{width:46px}.p-col .paso b{font-size:19px}.p-col .paso .estrella{font-size:19px}}
+/* la pegatina en una tecla negra (es más angosta) */
+.t-ng.on .nombre-tecla.pegatina{display:flex;flex-direction:column;align-items:center;gap:.06em;background:#fff;color:#2b1140;padding:.12em .1em .08em;border-radius:.4em;bottom:2%;font-size:clamp(14px,min(11cqh,2.1cqw),34px)}
+.t-ng.on .nombre-tecla.pegatina::before{display:none}
+/* más lecciones que las que caben: se baja con el dedo */
+.v-lecs .lecs:not(.partes-m){flex:none;grid-auto-rows:minmax(max(300px,58cqh),auto);padding-bottom:16px}
+.v-lecs .lecs:not(.partes-m) .lec-p{min-height:90px}
+@media(max-height:430px){.v-lecs .lecs:not(.partes-m){grid-auto-rows:auto}}
+.v-lecs .doble{background:none}
+/* títulos largos en pantallas bajitas y en el botón verde */
+.v-menu .g-seguir span:last-child{min-width:0;overflow:hidden}.v-menu .g-seguir small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v-partes .titulo,.v-previo .titulo,.v-lecs .titulo{min-width:0;flex:1;line-height:1.1;text-wrap:balance}
+@media (max-width:600px),(max-height:430px){.v-partes .titulo,.v-previo .titulo{font-size:19px}.v-partes .barra-sup,.v-previo .barra-sup{flex-wrap:nowrap}}
+.previo>div:only-of-type:has(>h2) h2{text-align:center}.previo>div:only-of-type .ops{grid-template-columns:repeat(2,minmax(0,300px));justify-content:center}
+/* zona de papá: colores y letras de las teclas */
+.teclas-c{display:grid;gap:4px;overflow-x:auto;padding:4px}.fila-c{display:grid;grid-template-columns:repeat(12,minmax(40px,56px));gap:4px}
+.fila-c button{min-height:44px;border-radius:12px;background:none;display:grid;place-items:center;padding:2px}.fila-c .on{outline:4px solid var(--rosa)}
+.tecla-c{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;font-weight:900;font-size:16px;font-style:normal;line-height:1;box-shadow:0 0 0 1px #0002}
+.grande-c{width:64px;height:64px;font-size:28px}
+.editor-c{display:flex;flex-wrap:wrap;align-items:center;gap:14px;background:#f6f1ff;border-radius:18px;padding:12px;margin:8px 0}
+.editor-c label{display:flex;align-items:center;gap:8px;margin:0}.editor-c input[type=color]{width:64px;height:48px;padding:2px}.editor-c input.letra-c{width:84px;min-width:0;text-align:center;font-weight:900}
+.cuesta .tecla-c{width:36px;height:36px}
+/* la orden con las dos manos cabe en un renglón: la barra de avance cede */
+.que{white-space:nowrap}
+@media (orientation:landscape){.v-leccion.acomp .consigna{flex:0 0 auto;white-space:nowrap}.v-leccion.acomp .prog{flex:0 1 auto;min-width:56px;margin-left:auto}}
+@media (orientation:landscape) and (max-height:430px){.que{gap:5px}.que .larga{width:60px}.que .mas{margin:0;font-size:22px}.v-leccion.acomp .prog{width:90px}}
+/* celular: el nombre del pedacito en un renglón, con sus bolitas y las 5 estrellas */
+@media (max-width:600px),(max-height:430px){.p-col .paso:has(.bolas){gap:5px;padding-inline:6px}.p-col .paso:has(.bolas) b{font-size:17px;white-space:nowrap}.p-col .paso:has(.bolas) .p-ico{width:30px;min-width:30px}
+  .p-col .paso .bolas{gap:2px}.p-col .paso .bolas .bola{width:23px;height:23px;font-size:14px}.p-col .paso:has(.bolas) .estrella{font-size:17px;flex:none}}
+@media (orientation:landscape) and (max-height:430px){.v-leccion.fase-intro .prog{flex:0 0 90px;width:90px;margin-left:auto}}

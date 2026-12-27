@@ -1,6 +1,6 @@
 // Notas Mágicas · avance para papá. Se guarda solo en el aparato ('nm:avance'): días, segundos, notas y canciones.
 import { esc, nombreNota } from './ui.js';
-import { COLORES, letra } from './notas.js';
+import { bola } from './colores.js';
 import { REPERTORIO } from './repertorio.js';
 
 export const CLAVE_AVANCE = 'nm:avance';
@@ -50,6 +50,6 @@ export function vistaAvance(r) {
   const tope = Math.max(1, ...r.dias.map((d) => d.min));
   return `<div class="av"><div class="cifras"><div><b>${r.diasSemana} ${r.diasSemana === 1 ? 'día' : 'días'}</b>tocó esta semana</div><div><b>${r.minTotal} min</b>en total</div><div><b>${r.completas} de ${r.totalCanciones}</b>canciones completas</div></div>
   <div class="av2"><div><h3>Minutos por día</h3>${r.dias.map((d) => `<div class="dia"><span>${d.dia}</span><i><b style="width:${Math.round((100 * d.min) / tope)}%"></b></i><em>${d.min || '–'}</em></div>`).join('')}</div>
-  <div><h3>Notas que más le cuestan</h3>${r.cuesta.map((c) => `<div class="cuesta"><span style="background:${COLORES[letra(c.p)] || '#8e24aa'}">${letra(c.p)}</span><b>${esc(c.nombre)}</b> falló ${c.de10} de cada 10</div>`).join('') || '<p>Todavía no hay suficientes notas para saberlo.</p>'}
+  <div><h3>Notas que más le cuestan</h3>${r.cuesta.map((c) => `<div class="cuesta">${bola(c.p, 'tecla-c')}<b>${esc(c.nombre)}</b> falló ${c.de10} de cada 10</div>`).join('') || '<p>Todavía no hay suficientes notas para saberlo.</p>'}
   <h3>Para practicar</h3><p>${esc(r.practicar)}</p></div></div></div>`;
 }

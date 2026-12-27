@@ -1,5 +1,6 @@
 // Notas Mágicas · repertorio de canciones (dominio público) partido en pedacitos. Módulo ES puro.
 import { CANCIONES, NOMBRES, ponerDedos, pAMidi } from './notas.js';
+import { bola } from './colores.js';
 
 // 'C D G:2 A:.5' -> notas (sin octava = 4; dur en pulsos).
 const lee = (txt) => txt.split(' ').map((x) => {
@@ -83,6 +84,48 @@ export const REPERTORIO = [
   ]),
 ];
 
+// ---------- la izquierda como la profesora: una nota que acompaña y se deja abajo ----------
+// Por pedacito: 'nota:desde qué nota de la melodía' (0 = la primera). Bajos de los acordes de siempre de cada canción.
+const BAJOS = {
+  estrellita: ['C3:0 F3:4 C3:6', 'F3:0 C3:2 G3:4 C3:6'],
+  pollitos: ['C3:0', 'F3:0 C3:4', 'F3:0 C3:4', 'G3:0 C3:4'],
+  navidad: ['C3:0', 'C3:0', 'F3:0 C3:5', 'G3:0 C3:4'],
+  noche: ['C3:0', 'G3:0 C3:3', 'F3:0 C3:5 F3:9 C3:14', 'G3:0 C3:5 G3:10 C3:13'],
+  cumple: ['F3:2 C3:5', 'C3:2 F3:5', 'F3:2 Bb3:5', 'F3:2 C3:4 F3:5'],
+  arroz: ['C3:0', 'G3:0 C3:4', 'G3:0', 'G3:0 C3:4'],
+  cucu: ['C3:0', 'F3:0 G3:5', 'G3:0', 'C3:0 G3:4 C3:5'],
+  alegria: ['C3:0 G3:13', 'C3:0 G3:12 C3:14', 'G3:0 C3:14 G3:16', 'C3:0 G3:12 C3:14'],
+  pinpon: ['C3:0 G3:4', 'C3:0 G3:4', 'C3:0 G3:4', 'C3:0'],
+  mary: ['C3:0', 'G3:0 C3:3', 'C3:0', 'G3:0 C3:4'],
+  elisa: ['A2:8 E3:12 A2:16', 'A2:9 E3:13 A2:17', 'C3:3 G3:7 A2:11 E3:15', 'A2:8'],
+};
+const DEDO_BAJO = { C3: 5, F3: 2, G3: 1, Bb3: 1 }, DEDO_ELISA = { A2: 5, C3: 4, E3: 2, G3: 1 };
+// Sin bajos escritos: por pedacito, de Do, Sol o Fa, el del acorde que más notas suyas trae.
+function bajoSolo(t) {
+  const cuenta = (tr) => t.reduce((s, x) => s + (tr.includes(x.p[0]) ? x.dur || 1 : 0), 0);
+  return ['CEG', 'GBD', 'FAC'].map((tr) => [cuenta(tr), tr[0] + '3']).sort((a, b) => b[0] - a[0])[0][1] + ':0';
+}
+// Cada bajo dura hasta el siguiente o hasta el final del pedacito.
+function bajosDe(c, k) {
+  const largo = c.trozos[k].length, dedos = c.id === 'elisa' ? DEDO_ELISA : DEDO_BAJO;
+  const lista = (BAJOS[c.id]?.[k] || bajoSolo(c.trozos[k])).split(' ').map((x) => { const [p, en] = x.split(':'); return { p, en: Number(en) }; });
+  return lista.map((b, i) => ({ ...b, dedo: dedos[b.p], hasta: (lista[i + 1]?.en ?? largo) - 1 }));
+}
+// ks: pedacitos seguidos. Devuelve lo que se ve (melodía e izquierda) y lo que se toca, en orden.
+function conBajos(c, mano, ks) {
+  const der = trozosPara(c, 'd'), mel = [], izq = [], notas = [];
+  for (const k of ks) {
+    izq.push(...bajosDe(c, k).map((b) => ({ ...b, en: b.en + mel.length, hasta: b.hasta + mel.length })));
+    mel.push(...der[k].map((x) => ({ ...x, mano: 'd' })));
+  }
+  const bajo = (iz) => ({ p: izq[iz].p, dedo: izq[iz].dedo, mano: 'i', iz, dur: mel.slice(izq[iz].en, izq[iz].hasta + 1).reduce((s, x) => s + (x.dur || 1), 0) });
+  if (mano === 'i') notas.push(...izq.map((_, iz) => bajo(iz)));
+  else mel.forEach((x, me) => { const iz = izq.findIndex((b) => b.en === me); if (iz >= 0) notas.push(bajo(iz)); notas.push({ ...x, me }); });
+  return { notas, acompana: { mel, izq, mano } };
+}
+const todosLos = (c) => c.trozos.map((_, k) => k);
+const bajosDistintos = (c) => [...new Set(todosLos(c).flatMap((k) => bajosDe(c, k).map((b) => b.p)))];
+
 // id o el objeto de la canción (las que escribió papá): sin pedacitos, se cortan de a 6 notas.
 function buscar(id) {
   const c = typeof id === 'string' ? REPERTORIO.find((x) => x.id === id) : id;
@@ -91,19 +134,6 @@ function buscar(id) {
   const trozos = [];
   for (let i = 0; i < c.notas.length; i += 6) trozos.push(c.notas.slice(i, i + 6));
   return { ...c, trozos };
-}
-
-// Izquierda: una octava abajo. En posición Do-Sol: meñique=Do ... pulgar=Sol; si se sale, se calcula en espejo de la derecha.
-function izquierda(notas) {
-  const bajas = notas.map((x) => ({ ...x, p: x.p.replace(/\d$/, (o) => o - 1), mano: 'i' }));
-  const FIJA = { C3: 5, D3: 4, E3: 3, F3: 2, G3: 1 };
-  if (bajas.every((x) => FIJA[x.p])) return bajas.map((x) => ({ ...x, dedo: FIJA[x.p] }));
-  const BL = 'CDEFGAB';
-  const espejo = ponerDedos(bajas.map((x) => {
-    const v = -(Number(x.p.at(-1)) * 7 + BL.indexOf(x.p[0])) + 56;
-    return { p: BL[v % 7] + Math.floor(v / 7), dur: x.dur };
-  }));
-  return bajas.map((x, i) => ({ ...x, dedo: espejo[i].dedo }));
 }
 
 // Una tecla negra pegada a su blanca (Mi♭-Mi) se toca con el dedo de al lado, no con el mismo.
@@ -116,22 +146,19 @@ function vecinas(ns, paso) {
   return ns;
 }
 
-// Pedacitos ya puestos en la mano pedida. Las dos: se turnan las frases.
-function trozosPara(c, mano) {
+// Pedacitos de la melodía con los dedos de la derecha.
+function trozosPara(c) {
   const der = c.id === 'estrellita' ? c.notas : vecinas(ponerDedos(c.notas.map((x) => ({ ...x }))), -1);
-  const izq = vecinas(izquierda(c.notas), 1);
   let k = 0;
-  return c.trozos.map((t, i) => {
+  return c.trozos.map((t) => {
     const de = k; k += t.length;
-    if (mano === 'i') return izq.slice(de, k);
-    if (mano === 'a') return i % 2 ? izq.slice(de, k) : der.slice(de, k).map((x) => ({ ...x, mano: 'd' }));
     return der.slice(de, k).map((x) => ({ ...x }));
   });
 }
 
 export function cancionPara(id, mano = 'd') {
   const c = buscar(id);
-  return { ...c, mano, notas: trozosPara(c, mano).flat() };
+  return { ...c, mano, ...(mano === 'd' ? { notas: trozosPara(c).flat() } : conBajos(c, mano, todosLos(c))) };
 }
 
 export function notasNuevas(id, aprendidas = []) {
@@ -142,9 +169,18 @@ export function notasNuevas(id, aprendidas = []) {
 
 const nombre = (p) => NOMBRES[p[0]] + (p[1] === 'b' ? '♭' : p[1] === '#' ? '♯' : '');
 
-export function partesCancion(id, aprendidas = []) {
+export function partesCancion(id, aprendidas = [], mano = 'd') {
   const nuevas = notasNuevas(id, aprendidas);
   const p = (parte, ico, n) => ({ parte, ico, nombre: n });
+  if (mano !== 'd') { // como la maqueta: cada nota que acompaña, los pedacitos con sus bolitas y la canción completa
+    const c = buscar(id);
+    return [
+      p('principio', '▶', 'Desde el principio'),
+      ...bajosDistintos(c).map((b, i) => ({ ...p('n' + (i + 1), bola(b), `${nombre(b)} acompaña`) })),
+      ...c.trozos.map((_, k) => ({ ...p('p' + (k + 1), String(k + 1), 'Pedacito ' + (k + 1)), bajos: bajosDe(c, k).map((b) => b.p) })),
+      p('completa', '🎶', 'Canción completa'),
+    ];
+  }
   return [
     p('principio', '▶', 'Desde el principio'),
     ...(nuevas.length ? [p('nueva', '👆', nuevas.length > 1 ? 'Notas nuevas' : `Nota nueva: ${nombre(nuevas[0])}`)] : []),
@@ -156,10 +192,11 @@ export function partesCancion(id, aprendidas = []) {
 
 // aprendidas solo cambia la parte 'nueva' (por defecto, lo de la primera lección).
 export function pasosDeCancion(id, mano, parte, aprendidas = ['C4', 'D4', 'E4']) {
-  const c = buscar(id), trozos = trozosPara(c, mano), base = `c-${c.id}-${mano}-`;
+  const c = buscar(id), trozos = trozosPara(c), base = `c-${c.id}-${mano}-`;
   const paso = (suf, tipo, titulo, notas) => ({ id: base + suf, tipo, titulo, notas: notas.map((x) => ({ ...x })), barras: [] });
   if (parte === 'principio') {
-    return partesCancion(c, aprendidas).slice(1).flatMap((x) => pasosDeCancion(c, mano, x.parte, aprendidas));
+    const nuevas = mano === 'a' ? pasosDeCancion(c, 'a', 'nueva', aprendidas) : []; // con las dos, primero las notas de la derecha que falten
+    return nuevas.concat(partesCancion(c, aprendidas, mano).slice(1).flatMap((x) => pasosDeCancion(c, mano, x.parte, aprendidas)));
   }
   if (parte === 'nueva') {
     const todas = trozos.flat();
@@ -167,6 +204,19 @@ export function pasosDeCancion(id, mano, parte, aprendidas = ['C4', 'D4', 'E4'])
       const x = todas[c.notas.findIndex((n) => pAMidi(n.p) === pAMidi(p))]; // la misma nota, en su sitio (la izquierda ya viene una octava abajo)
       return { ...paso(i ? `nueva-${i + 1}` : 'nueva', 'nota', `La nota ${nombre(p)}`, [x, x, x].map((n) => ({ ...n, dur: 1 }))), notaNueva: x.p };
     });
+  }
+  if (mano !== 'd') {
+    if (/^n\d$/.test(parte)) {
+      const p = bajosDistintos(c)[Number(parte.slice(1)) - 1];
+      if (!p) throw new Error('Parte desconocida: ' + parte);
+      const k = c.trozos.findIndex((_, i) => bajosDe(c, i).some((b) => b.p === p)), { acompana } = conBajos(c, 'i', [k]), iz = acompana.izq.findIndex((b) => b.p === p);
+      const una = { p, dur: 1, dedo: acompana.izq[iz].dedo, mano: 'i' };
+      return [{ ...paso(parte, 'nota', `${nombre(p)} acompaña`, [una, una, una]), notaNueva: p, guia: { ...acompana, iz } }];
+    }
+    const k = Number(parte.slice(1)) - 1, toda = parte === 'completa';
+    if (!toda && !trozos[k]) throw new Error('Parte desconocida: ' + parte);
+    const { notas, acompana } = conBajos(c, mano, toda ? todosLos(c) : [k]);
+    return [{ ...paso(parte, 'trocito', toda ? 'Canción completa' : 'Pedacito ' + (k + 1), notas), acompana }];
   }
   if (parte === 'completa') return [paso('completa', 'final', 'Canción completa', trozos.flat())];
   if (parte === 'juntar') {

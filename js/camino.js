@@ -14,6 +14,11 @@ export const PARADAS = [
   can('pinpon', '🧸', 'Pin Pon', '🎈'),
   lec('l2', 'i', 'Fa y Sol', '🍭'), lec('l2', 'a', 'Fa y Sol', '🐬'),
   lec('l3', 'd', 'La', '🐞'), lec('l3', 'i', 'La', '🌻'), lec('l3', 'a', 'La', '🧁'),
+  lec('l5', 'd', 'Si y Do de arriba', '🐙'), lec('l5', 'i', 'Si y Do de arriba', '🦊'), lec('l5', 'a', 'Si y Do de arriba', '🐼'),
+  lec('l6', 'd', 'Re y Mi de arriba', '🦜'), lec('l7', 'd', 'Fa y Sol de arriba', '🐠'), lec('l8', 'd', 'La y Si de arriba', '🚀'),
+  lec('l9', 'd', 'Negras: Do♯ y Mi♭', '🍉'), lec('l9', 'i', 'Negras: Do♯ y Mi♭', '🍒'), lec('l9', 'a', 'Negras: Do♯ y Mi♭', '🌟'),
+  lec('l10', 'd', 'Negras: Fa♯, Sol♯ y Si♭', '🎨'), lec('l10', 'i', 'Negras: Fa♯, Sol♯ y Si♭', '🦁'), lec('l10', 'a', 'Negras: Fa♯, Sol♯ y Si♭', '🐰'),
+  lec('l11', 'i', 'Si, La y Sol graves', '🐻'),
   can('mary', '🐑', 'Mary had a little lamb', '🌷'), can('elisa', '🎹', 'Para Elisa', '🦢'),
 ];
 

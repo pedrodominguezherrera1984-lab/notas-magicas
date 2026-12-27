@@ -1,7 +1,9 @@
 // v23: datos de las pantallas nuevas (menú, módulos, canciones, camino) a partir del progreso. Sin DOM.
 import * as ui from './ui.js';
 import { vistaMenu, vistaLecciones, vistaPartes } from './vistas-menu.js';
-import { MODULOS, partesDe, pasosDe } from './modulos.js';
+import { MODULOS, manosDe, partesDe, pasosDe } from './modulos.js';
+import { pentDoble } from './pent-doble.js';
+import { bola } from './colores.js';
 import { REPERTORIO, cancionPara, notasNuevas, partesCancion, pasosDeCancion } from './repertorio.js';
 import { vistaCanciones, vistaCancion, capaAviso } from './vistas-canciones.js';
 import { PARADAS, estadoParada, vistaCamino, vistaStickers } from './camino.js';
@@ -21,7 +23,7 @@ const media = (pasos, est) => {
 };
 // Lo de las lecciones y lo de las canciones que ya pasó por «Nota nueva» o completas.
 export const aprendidas = (est) => ['C4', 'D4', 'E4', ...notasAprendidas(est),
-  ...CANCIONES_V23.filter((c) => Object.keys(est).some((k) => k.startsWith(`c-${c.id}-`) && /-(nueva(-\d+)?|completa)$/.test(k) && est[k])).flatMap((c) => notasNuevas(c.id, []))];
+  ...CANCIONES_V23.filter((c) => Object.keys(est).some((k) => new RegExp(`^c-${c.id}-[da]-(nueva(-\\d+)?|completa)$`).test(k) && est[k])).flatMap((c) => notasNuevas(c.id, []))];
 const manos = () => ({ d: manoBonita(false), i: manoBonita(true), a: manoBonita(true) + manoBonita(false) });
 
 // Estrellas de la canción completa; lo ganado antes (v22) sigue contando.
@@ -39,7 +41,7 @@ export function menu({ est, total, mic, avatar, ultimo, vuelve, version, noGuard
 export function lecciones(est) {
   return vistaLecciones({ modulos: MODULOS.map((m) => {
     const de = (mano) => media(partesDe(m.id, mano).flatMap((p) => pasosDe(m.id, mano, p.parte)), est);
-    return { ...m, pentHTML: ui.pent(m.notas.map((p) => ({ p, dur: 1, st: '' })), { color: true, x0: 120, w: 400 }), d: de('d'), i: de('i'), a: de('a') };
+    return { ...m, manos: manosDe(m), pentHTML: manosDe(m)[0] === 'i' ? pentDoble(m.notas.map((p) => ({ p, mano: 'i' })), { act: -1 }) : ui.pent(m.notas.map((p) => ({ p, dur: 1, st: '' })), { color: true, x0: 120, w: 400 }), d: de('d'), i: de('i'), a: de('a') };
   }) });
 }
 
@@ -47,8 +49,8 @@ export function partes(id, est, elegida) {
   const modulo = MODULOS.find((m) => m.id === id) || MODULOS[0];
   const de = (mano) => partesDe(modulo.id, mano).map((p) => ({ ...p, estrellas: media(pasosDe(modulo.id, mano, p.parte), est) }));
   let n = 0;
-  const cual = ['d', 'i', 'a'].indexOf(elegida);
-  return vistaPartes({ modulo, manos: { d: de('d'), i: de('i'), a: de('a') } }).replace(/<div class="lec">/g, (x) => (n++ === cual ? '<div class="lec aqui">' : x));
+  const cual = manosDe(modulo).indexOf(elegida);
+  return vistaPartes({ modulo, manos: Object.fromEntries(manosDe(modulo).map((x) => [x, de(x)])) }).replace(/<div class="lec">/g, (x) => (n++ === cual ? '<div class="lec aqui">' : x));
 }
 
 export function canciones(est, dePapa) {
@@ -59,7 +61,7 @@ export function canciones(est, dePapa) {
 
 export function cancion({ id, mano, est, aviso }) {
   const c = CANCIONES_V23.find((x) => x.id === id);
-  const lista = partesCancion(id, aprendidas(est)).map((p) => ({ ...p, estrellas: p.parte === 'completa' ? estrellasCancion(id, est, mano) : media(pasosDeCancion(id, mano, p.parte, aprendidas(est)), est) }));
+  const lista = partesCancion(id, aprendidas(est), mano).map((p) => ({ ...p, bolas: (p.bajos || []).map((b) => bola(b)).join(''), estrellas: p.parte === 'completa' ? estrellasCancion(id, est, mano) : media(pasosDeCancion(id, mano, p.parte, aprendidas(est)), est) }));
   const html = vistaCancion({ cancion: c, mano, partes: lista, aqui: null, manos: manos() });
   if (!aviso) return html;
   const nota = notasNuevas(id, aprendidas(est))[0];
